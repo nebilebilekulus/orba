@@ -1,0 +1,2 @@
+# ADR-0004 Obaveštenja
+Status: predloženo. Mejl preko sopstvenog SMTP klijenta i `mail_queue`, jedan cron na 15 minuta (`tools/cron.php`), deduplikacija po ključu, najviše 3 pokušaja, podešavanja samo u `config/config.php`. Telegram preko novog ORBA bota, uključuje svako sam povezivanjem čata. Podešavanja po korisniku, po događaju, po kanalu. SMS/Viber/WhatsApp nisu uključeni: plaćaju se po poruci (Viber business traži mesečni minimum), vlasnik odlučuje kasnije.

@@ -1,0 +1,2 @@
+# ADR-0004 Notifications
+Status: proposed. E-mail through an own SMTP client and `mail_queue`, one cron every 15 minutes (`tools/cron.php`), dedupe by key, max 3 retries, settings only in `config/config.php`. Telegram through a new ORBA bot, opt-in per user by linking a chat. Per-user, per-event, per-channel preferences. SMS/Viber/WhatsApp are not enabled: they are paid per message (Viber business needs a monthly minimum), the owner decides later.

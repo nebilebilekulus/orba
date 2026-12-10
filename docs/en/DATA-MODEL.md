@@ -1,0 +1,27 @@
+# ORBA data model
+
+[Srpski](../sr/DATA-MODEL.md) · Status: **proposed**
+
+## Baseline = PROCURA schema (migrations 0001–0019)
+35 tables, CHAR(36) UUID keys, multi-tenant (`organization_id`). Groups:
+- Access: `users`, `organizations`, `memberships`, `roles`, `permissions`, `role_permissions`, `membership_roles`, `membership_permissions`, `membership_location_access`, `locations`, `login_attempts`, `organization_password_policies`.
+- Catalog: `products`, `product_categories`, `product_search_aliases`, `units_of_measure`, `catalog_import_batches`, `catalog_import_rows`.
+- Suppliers: `suppliers`, `product_suppliers`, `supplier_import_batches`, `supplier_import_rows`.
+- Demand: `requisitions` (header: location, requester), `requisition_items` (lines, own status), `requisition_status_history`, `requisition_quantity_adjustments`, `requisition_demand_locks`.
+- Ordering and receiving: `purchase_orders`, `purchase_order_items`, `purchase_order_allocations`, `deliveries`, `delivery_items`, `delivery_allocations`.
+- System: `audit_logs`, `schema_migrations`.
+
+## Additions (first ORBA migrations, all additive)
+| Migration | Change |
+|---|---|
+| 0020 | `schema_migrations` repair: record 0019 (applied by hand in production), add `lock` and run log table |
+| 0021 | `users.phone`, `users.email_change_*`, `users.must_change_password`, role `super_admin` + permissions |
+| 0022 | `notification_prefs` (user, event type, channel, enabled), `user_channels` (telegram chat id, verified_at) |
+| 0023 | `mail_queue` (dedupe_key unique, attempts, last_error, status) |
+| 0024 | Supplier identity: unique PIB per organization where PIB is set; `supplier_merges` (old id → kept id, who, when) |
+
+No existing column is dropped or renamed. A merge never deletes the old supplier row: it is deactivated and re-pointed with history.
+
+## Known data issues carried from production (counts, not content)
+- 20 suppliers without PIB; 26 of 265 products linked to a supplier; 150 products without category; 9 users never signed in; 0 verified e-mails; 13 employees with all-location scope.
+- These are **fixed through the UI by the owner/procurement with a report**, not by silent scripts.
