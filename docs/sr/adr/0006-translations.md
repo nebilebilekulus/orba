@@ -1,0 +1,2 @@
+# ADR-0006 Prevedeni podaci kataloga
+Status: predloženo. Jedna opšta tabela `translations` (vrsta stavke, id, jezik, naziv, status) umesto jedne kolone po jeziku: novi jezik ne traži migraciju, izvorne srpske kolone se ne diraju (živi podaci su srpski i ne smeju da se ugroze), a pretraga pada na srpski. Izabrano umesto tabele samo za proizvode jer isti radnici moraju da čitaju i kategorije i jedinice. Nazivi počinju kao `draft`; odobravanje je ljudska radnja. Detalji: `docs/sr/I18N.md`.
