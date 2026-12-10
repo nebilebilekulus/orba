@@ -11,3 +11,6 @@
 7. cPanel → Cron Jobs: every 15 minutes `php <path>/tools/cron.php` (use the path cPanel shows; do not guess it).
 
 The token only works while the `users` table is empty or missing, so it stops working by itself after the import.
+
+## Update 2: users and account (no migration)
+Upload the changed files over the same paths (File Manager → Upload → Extract). No new migration and no change to `config.php` is required; optional `'base_url' => 'https://orba.pantic.rs'` sets the link in invitation e-mails (otherwise it is taken from the address used by the administrator). New pages: *Users* (list, create, edit, reset, deactivate) and *My account* (language, phone, notifications, password). See `docs/en/USERS.md`.

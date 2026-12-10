@@ -3,6 +3,8 @@
 return [
     'db' => ['host' => 'localhost', 'name' => 'orba', 'user' => 'orba', 'pass' => 'CHANGE_ME'],
     'secret' => 'CHANGE_ME_long_random_string',
+    // Optional: address used in e-mails to users (links to /login). Empty = taken from the request.
+    'base_url' => '',
     'default_locale' => 'sr-Latn',
     'timezone' => 'Europe/Belgrade',
     // Bootstrap: these e-mails act as Super Admin until the super_admin role is assigned in the UI.

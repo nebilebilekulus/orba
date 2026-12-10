@@ -11,3 +11,6 @@
 7. cPanel → Cron Jobs: na svakih 15 minuta `php <putanja>/tools/cron.php` (putanja onako kako je cPanel prikazuje; ne pogađati).
 
 Token radi samo dok je tabela `users` prazna ili ne postoji, pa prestaje da važi sam posle uvoza.
+
+## Ažuriranje 2: korisnici i nalog (bez migracije)
+Otpremiti izmenjene fajlove preko istih putanja (File Manager → Upload → Extract). Nova migracija i izmena `config.php` nisu potrebne; opciono `'base_url' => 'https://orba.pantic.rs'` određuje link u pozivnim e-mailovima (inače se uzima iz adrese koju administrator koristi). Nove stranice: *Korisnici* (lista, pravljenje, izmena, reset, deaktivacija) i *Moj nalog* (jezik, telefon, obaveštenja, lozinka). Vidi `docs/sr/USERS.md`.
