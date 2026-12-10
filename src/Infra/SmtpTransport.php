@@ -16,8 +16,12 @@ final class SmtpTransport implements MailTransport
     public function send(string $toEmail, ?string $toName, string $subject, string $bodyText): void
     {
         $proto = $this->c['secure'] === 'ssl' ? 'ssl://' : '';
-        $fp = @stream_socket_client($proto . $this->c['host'] . ':' . $this->c['port'], $errno, $err, $this->timeout);
-        if (!$fp) { throw new RuntimeException("SMTP connect failed: $err"); }
+        // PHP reports TLS details (e.g. "certificate verify failed") only as warnings, so collect them.
+        $warnings = [];
+        set_error_handler(static function (int $no, string $msg) use (&$warnings): bool { $warnings[] = $msg; return true; });
+        try { $fp = stream_socket_client($proto . $this->c['host'] . ':' . $this->c['port'], $errno, $err, $this->timeout); }
+        finally { restore_error_handler(); }
+        if (!$fp) { throw new RuntimeException('SMTP connect failed: ' . trim($err . ' ' . implode(' | ', $warnings))); }
         stream_set_timeout($fp, $this->timeout);
         try {
             $this->expect($fp, [220]);

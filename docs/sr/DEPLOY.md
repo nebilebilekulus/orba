@@ -7,6 +7,7 @@
 3. Otvoriti `https://orba.pantic.rs/system/migrations?token=<setup_token>` → štiklirati rezervnu kopiju → *Primeni migracije*.
 4. Otpremiti PROCURA dump u `storage/import/` (File Manager). Otvoriti `/system/import?token=<setup_token>` → pregled → uporediti brojeve → ukucati `UVOZ`.
 5. Prijaviti se postojećim PROCURA nalogom. Ukloniti `setup_token` iz `config.php`.
-6. cPanel → Cron Jobs: na svakih 15 minuta `php <putanja>/tools/cron.php` (putanja onako kako je cPanel prikazuje; ne pogađati).
+6. Prijaviti se → *Sistem → Probni e-mail* → *Pošalji probni e-mail*. Šalje na tvoju adresu preko bloka `smtp` iz `config.php`, a ako ne uspe prikazuje tačnu grešku (npr. sertifikat koji ne odgovara imenu u `host`).
+7. cPanel → Cron Jobs: na svakih 15 minuta `php <putanja>/tools/cron.php` (putanja onako kako je cPanel prikazuje; ne pogađati).
 
 Token radi samo dok je tabela `users` prazna ili ne postoji, pa prestaje da važi sam posle uvoza.
