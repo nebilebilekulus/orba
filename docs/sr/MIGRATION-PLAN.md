@@ -12,3 +12,6 @@
 
 Nikad: `DROP`, `TRUNCATE`, `DELETE` nad PROCURA bazom; čišćenje preostalih redova; menjanje redova kataloga pri uvozu.
 Promene posle dump-a (ljudi i dalje naručuju) rešavaju se drugim dump-om i ponovljivim uvozom (idempotentno po id-ju) neposredno pre prelaska.
+
+## Alat
+`php tools/import-procura.php DUMP.sql` radi probno pokretanje (ništa ne upisuje). `--run` uvozi u **praznu** ORBA bazu u jednoj transakciji, poredi broj redova po tabeli sa dump-om, proverava svaki strani ključ i poništava sve pri bilo kom neslaganju. `schema_migrations` se nikad ne uzima iz dump-a. Status: **implementirano i testirano** na izmišljenim primerima i lokalno na produkcionom dump-u od 10.12.2026 01:25 (svih 31 tabela sa podacima se poklopilo, 0 siročadi). Još nije pokrenuto na pravom ORBA serveru.

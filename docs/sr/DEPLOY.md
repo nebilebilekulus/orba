@@ -1,0 +1,12 @@
+# Prva instalacija na orba.pantic.rs
+
+[English](../en/DEPLOY.md) · Status: **predloženo, još nije izvedeno na serveru**
+
+1. cPanel: napraviti poddomen `orba.pantic.rs` (document root = folder `public`), praznu MariaDB bazu i korisnika sa svim privilegijama nad njom. U MultiPHP izabrati PHP 8.5 i kliknuti Apply.
+2. Otpremiti paket (svi folderi pored `public/`). Kopirati `config/config.example.php` u `config/config.php` i popuniti bazu, `secret` (dug slučajan), `smtp`, `super_admin_emails` (tvoj e-mail) i `setup_token` (20+ slučajnih karaktera). Ove vrednosti nikad ne slati u chat.
+3. Otvoriti `https://orba.pantic.rs/system/migrations?token=<setup_token>` → štiklirati rezervnu kopiju → *Primeni migracije*.
+4. Otpremiti PROCURA dump u `storage/import/` (File Manager). Otvoriti `/system/import?token=<setup_token>` → pregled → uporediti brojeve → ukucati `UVOZ`.
+5. Prijaviti se postojećim PROCURA nalogom. Ukloniti `setup_token` iz `config.php`.
+6. cPanel → Cron Jobs: na svakih 15 minuta `php <putanja>/tools/cron.php` (putanja onako kako je cPanel prikazuje; ne pogađati).
+
+Token radi samo dok je tabela `users` prazna ili ne postoji, pa prestaje da važi sam posle uvoza.

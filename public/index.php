@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 use Orba\Core\{Auth, Config, Csrf, Db, I18n, Session};
 use Orba\Http\{Router, Users, View};
-use Orba\Infra\Migrator;
+use Orba\Infra\{Migrator, ProcuraImporter};
 
 $root = dirname(__DIR__);
 spl_autoload_register(static function (string $class) use ($root): void {
@@ -26,6 +26,11 @@ $requirePost = static function (): void {
 };
 $requireLogin = static function (): void { if (!Auth::user()) { View::redirect('/login'); } };
 
+$requireSystem = static function (): void {
+    if (Auth::setupAccess()) { return; }
+    if (!Auth::user()) { View::redirect('/login'); }
+    if (!Auth::isSuperAdmin()) { http_response_code(403); exit(t('app.forbidden')); }
+};
 $r = new Router();
 $r->get('/login', static function (): void { View::render('auth/login', ['error' => Session::flash('error')], 'layout/plain'); });
 $r->post('/login', static function () use ($requirePost): void {
@@ -52,18 +57,41 @@ $r->get('/users', static function () use ($requireLogin): void {
     View::render('users/index', ['users' => Users::list(Auth::user()['organization_id']), 'active' => 'users']);
 });
 $migrator = static fn(): Migrator => new Migrator(Db::pdo(), dirname(__DIR__) . '/database/migrations');
-$r->get('/system/migrations', static function () use ($requireLogin, $migrator): void {
-    $requireLogin();
-    if (!Auth::isSuperAdmin()) { http_response_code(403); exit(t('app.forbidden')); }
+$r->get('/system/migrations', static function () use ($requireLogin, $migrator, $requireSystem): void {
+    $requireSystem();
     View::render('system/migrations', ['status' => $migrator()->status(), 'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'system']);
 });
-$r->post('/system/migrations', static function () use ($requireLogin, $requirePost, $migrator): void {
-    $requireLogin(); $requirePost();
-    if (!Auth::isSuperAdmin()) { http_response_code(403); exit(t('app.forbidden')); }
+$r->post('/system/migrations', static function () use ($requireLogin, $requirePost, $migrator, $requireSystem): void {
+    $requireSystem(); $requirePost();
     if (($_POST['confirm_backup'] ?? '') !== '1') { Session::flash('error', t('system.backup_required')); View::redirect('/system/migrations'); }
     try { $applied = $migrator()->run(); Session::flash('done', t('system.applied', ['n' => count($applied)])); }
     catch (Throwable $e) { Session::flash('error', $e->getMessage()); }
     View::redirect('/system/migrations');
+});
+
+$importDir = $root . '/storage/import';
+$dumps = static function () use ($importDir): array { $f = glob($importDir . '/*.sql') ?: []; sort($f); return array_map('basename', $f); };
+$pickDump = static function () use ($dumps, $importDir): ?string {
+    $n = basename((string)($_POST['file'] ?? $_GET['file'] ?? ''));
+    return in_array($n, $dumps(), true) ? $importDir . '/' . $n : null;
+};
+$r->get('/system/import', static function () use ($requireLogin, $dumps, $pickDump, $requireSystem): void {
+    $requireSystem();
+    $report = null; $error = null; $file = $pickDump();
+    if ($file !== null) {
+        try { $report = (new ProcuraImporter(Db::pdo()))->dryRun($file); } catch (Throwable $e) { $error = $e->getMessage(); }
+    }
+    View::render('system/import', ['files' => $dumps(), 'selected' => $file ? basename($file) : null, 'report' => $report, 'error' => $error ?? Session::flash('error'), 'done' => Session::flash('done'), 'active' => 'system']);
+});
+$r->post('/system/import', static function () use ($requireLogin, $requirePost, $pickDump, $requireSystem): void {
+    $requireSystem(); $requirePost();
+    $file = $pickDump();
+    if ($file === null || ($_POST['confirm_backup'] ?? '') !== '1' || trim((string)($_POST['confirm_word'] ?? '')) !== 'UVOZ') {
+        Session::flash('error', t('import.confirm_required')); View::redirect('/system/import');
+    }
+    try { $rep = (new ProcuraImporter(Db::pdo()))->run($file); Session::flash('done', t('import.done', ['n' => count($rep['tables'])])); }
+    catch (Throwable $e) { Session::flash('error', $e->getMessage()); }
+    View::redirect('/system/import');
 });
 
 $r->dispatch($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI'] ?? '/');

@@ -12,3 +12,6 @@
 
 Never: `DROP`, `TRUNCATE`, `DELETE` on the PROCURA database; cleanup of leftover rows; changing catalog rows during import.
 Data changes after the dump (people keep ordering) are handled by a second dump and a repeatable import (idempotent by id) just before the switch.
+
+## Tool
+`php tools/import-procura.php DUMP.sql` runs a dry run (writes nothing). `--run` imports into an **empty** ORBA database in one transaction, compares row counts per table with the dump, checks every foreign key and rolls back on any mismatch. `schema_migrations` is never taken from the dump. Status: **implemented and tested** on synthetic fixtures and, locally, on the production dump of 2026-12-10 01:25 (all 31 data tables matched, 0 orphan rows). Not yet run on the real ORBA server.
