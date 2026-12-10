@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 use Orba\Core\{Auth, Config, Csrf, Db, I18n, Session};
 use Orba\Http\{Router, Users, View};
-use Orba\Infra\{Migrator, ProcuraImporter};
+use Orba\Infra\{MailProbe, Migrator, ProcuraImporter};
 
 $root = dirname(__DIR__);
 spl_autoload_register(static function (string $class) use ($root): void {
@@ -67,6 +67,25 @@ $r->post('/system/migrations', static function () use ($requireLogin, $requirePo
     try { $applied = $migrator()->run(); Session::flash('done', t('system.applied', ['n' => count($applied)])); }
     catch (Throwable $e) { Session::flash('error', $e->getMessage()); }
     View::redirect('/system/migrations');
+});
+
+$requireAdmin = static function () use ($requireLogin): void {
+    $requireLogin();
+    if (!Auth::isSuperAdmin()) { http_response_code(403); exit(t('app.forbidden')); }
+};
+$smtpCfg = static fn() => Config::get('smtp');
+$r->get('/system/mail', static function () use ($requireAdmin, $smtpCfg): void {
+    $requireAdmin();
+    $c = $smtpCfg();
+    View::render('system/mail', ['to' => Auth::user()['email'], 'configured' => is_array($c) && ($c['host'] ?? '') !== '', 'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'system']);
+});
+$r->post('/system/mail', static function () use ($requireAdmin, $requirePost, $smtpCfg): void {
+    $requireAdmin(); $requirePost();
+    $u = Auth::user();
+    $res = MailProbe::send($smtpCfg(), $u['email'], $u['name'] ?? null, t('mail.subject'), t('mail.body'));
+    if ($res['ok']) { Session::flash('done', t('mail.sent', ['to' => $u['email']])); }
+    else { Session::flash('error', t('mail.failed', ['reason' => $res['error'] === 'not_configured' ? t('mail.not_configured') : $res['error']])); }
+    View::redirect('/system/mail');
 });
 
 $importDir = $root . '/storage/import';

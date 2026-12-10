@@ -7,6 +7,7 @@
 3. Open `https://orba.pantic.rs/system/migrations?token=<setup_token>` → tick the backup box → *Apply migrations*.
 4. Upload the PROCURA dump to `storage/import/` (File Manager). Open `/system/import?token=<setup_token>` → preview → compare counts → type `UVOZ`.
 5. Sign in with your existing PROCURA account. Remove `setup_token` from `config.php`.
-6. cPanel → Cron Jobs: every 15 minutes `php <path>/tools/cron.php` (use the path cPanel shows; do not guess it).
+6. Sign in → *System → Test e-mail* → *Send test e-mail*. It sends to your own address using the `smtp` block of `config.php` and shows the exact error if it fails (e.g. a certificate that does not match the `host` name).
+7. cPanel → Cron Jobs: every 15 minutes `php <path>/tools/cron.php` (use the path cPanel shows; do not guess it).
 
 The token only works while the `users` table is empty or missing, so it stops working by itself after the import.
