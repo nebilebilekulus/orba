@@ -16,10 +16,9 @@ ORBA numbering starts at 0001 (baseline). `schema_migrations` is owned by the Mi
 
 | Migration | Change |
 |---|---|
-| 0002 | `users.phone`, `users.email_change_*`, `users.must_change_password`, role `super_admin` + permissions |
-| 0003 | `notification_prefs` (user, event type, channel, enabled), `user_channels` (telegram chat id, verified_at) |
-| 0004 | `mail_queue` (dedupe_key unique, attempts, last_error, status) |
-| 0005 | Supplier identity: unique PIB per organization where PIB is set; `supplier_merges` (old id → kept id, who, when) |
+| 0002 | `users.phone`, `users.must_change_password` — **implemented**
+| 0003 | `notification_prefs`, `user_channels`, `mail_queue` — **implemented**
+| 0004 (planned) | Supplier identity: unique PIB per organization where set; `supplier_merges` (old id → kept id, who, when)
 
 No existing column is dropped or renamed. A merge never deletes the old supplier row: it is deactivated and re-pointed with history.
 

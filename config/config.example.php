@@ -7,4 +7,6 @@ return [
     'timezone' => 'Europe/Belgrade',
     // Bootstrap: these e-mails act as Super Admin until the super_admin role is assigned in the UI.
     'super_admin_emails' => ['owner@example.com'],
+    // Outgoing e-mail (cron sends the queue). secure: ssl (465) | tls (587) | none
+    'smtp' => ['host' => '', 'port' => 465, 'secure' => 'ssl', 'user' => '', 'pass' => '', 'from_email' => 'orba@example.com', 'from_name' => 'ORBA'],
 ];

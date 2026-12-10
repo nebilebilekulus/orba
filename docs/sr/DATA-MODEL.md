@@ -16,10 +16,9 @@ ORBA numeracija počinje od 0001 (osnova). `schema_migrations` vodi Migrator, pa
 
 | Migracija | Promena |
 |---|---|
-| 0002 | `users.phone`, `users.email_change_*`, `users.must_change_password`, uloga `super_admin` + dozvole |
-| 0003 | `notification_prefs` (korisnik, vrsta događaja, kanal, uključeno), `user_channels` (Telegram chat id, verified_at) |
-| 0004 | `mail_queue` (jedinstven dedupe_key, pokušaji, last_error, status) |
-| 0005 | Identitet dobavljača: jedinstven PIB po organizaciji gde je PIB upisan; `supplier_merges` (stari id → zadržani id, ko, kada) |
+| 0002 | `users.phone`, `users.must_change_password` — **implementirano**
+| 0003 | `notification_prefs`, `user_channels`, `mail_queue` — **implementirano**
+| 0004 (planirano) | Identitet dobavljača: jedinstven PIB po organizaciji gde je upisan; `supplier_merges` (stari id → zadržani id, ko, kada)
 
 Nijedna kolona se ne briše ni preimenuje. Spajanje nikad ne briše stari red dobavljača: deaktivira se i preusmerava uz istoriju.
 
