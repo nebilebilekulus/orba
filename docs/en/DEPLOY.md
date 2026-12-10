@@ -14,3 +14,8 @@ The token only works while the `users` table is empty or missing, so it stops wo
 
 ## Update 2: users and account (no migration)
 Upload the changed files over the same paths (File Manager → Upload → Extract). No new migration and no change to `config.php` is required; optional `'base_url' => 'https://orba.pantic.rs'` sets the link in invitation e-mails (otherwise it is taken from the address used by the administrator). New pages: *Users* (list, create, edit, reset, deactivate) and *My account* (language, phone, notifications, password). See `docs/en/USERS.md`.
+
+## Update 3: translations and Nepali (needs migration 0004)
+1. Upload the changed files (File Manager → Upload → Extract).
+2. Sign in as Super Admin → *System* → tick the backup box → *Apply migrations* (applies `0004_translations.sql`, adds one new table, changes nothing existing).
+3. Language switcher: SR · EN · नेपाली (also on the sign-in page). Nepali text is a **machine draft**; a native speaker must review it. Admin screens stay in English when Nepali is chosen.

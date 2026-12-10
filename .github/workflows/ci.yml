@@ -20,6 +20,7 @@ jobs:
       - run: php tools/check-docs.php
       - run: php tools/check-i18n.php
       - run: php tests/MailProbeTest.php
+      - run: php tests/I18nTest.php
       - run: php tests/MigratorTest.php
         env:
           ORBA_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=orba_t'
