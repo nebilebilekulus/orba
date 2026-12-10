@@ -3,7 +3,7 @@
 [English](../en/DATA-MODEL.md) · Status: **predloženo**
 
 ## Osnova = PROCURA šema (migracije 0001–0019)
-35 tabela, CHAR(36) UUID ključevi, multi-tenant (`organization_id`). Grupe:
+34 tabele (+ `schema_migrations`, u vlasništvu Migratora), CHAR(36) UUID ključevi, multi-tenant (`organization_id`). Grupe:
 - Pristup: `users`, `organizations`, `memberships`, `roles`, `permissions`, `role_permissions`, `membership_roles`, `membership_permissions`, `membership_location_access`, `locations`, `login_attempts`, `organization_password_policies`.
 - Katalog: `products`, `product_categories`, `product_search_aliases`, `units_of_measure`, `catalog_import_batches`, `catalog_import_rows`.
 - Dobavljači: `suppliers`, `product_suppliers`, `supplier_import_batches`, `supplier_import_rows`.

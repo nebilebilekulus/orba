@@ -3,7 +3,7 @@
 [Srpski](../sr/DATA-MODEL.md) · Status: **proposed**
 
 ## Baseline = PROCURA schema (migrations 0001–0019)
-35 tables, CHAR(36) UUID keys, multi-tenant (`organization_id`). Groups:
+34 tables (+ `schema_migrations`, owned by the Migrator), CHAR(36) UUID keys, multi-tenant (`organization_id`). Groups:
 - Access: `users`, `organizations`, `memberships`, `roles`, `permissions`, `role_permissions`, `membership_roles`, `membership_permissions`, `membership_location_access`, `locations`, `login_attempts`, `organization_password_policies`.
 - Catalog: `products`, `product_categories`, `product_search_aliases`, `units_of_measure`, `catalog_import_batches`, `catalog_import_rows`.
 - Suppliers: `suppliers`, `product_suppliers`, `supplier_import_batches`, `supplier_import_rows`.
