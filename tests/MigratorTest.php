@@ -22,7 +22,7 @@ check('all files pending on empty database', count($st) >= 1 && $st[0]['status']
 $done = $m->run();
 check('baseline applied', in_array('0001_baseline_procura.sql', $done, true));
 $tables = (int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name <> 'schema_migrations'")->fetchColumn();
-check('34 baseline tables created (schema_migrations is owned by the Migrator)', $tables === 34);
+check('baseline tables created (34 + later additions; schema_migrations is owned by the Migrator)', $tables >= 34);
 check('second run applies nothing', $m->run() === []);
 
 $pdo->exec("UPDATE schema_migrations SET checksum = REPEAT('0', 64) WHERE migration = '0001_baseline_procura.sql'");
