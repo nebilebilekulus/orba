@@ -6,6 +6,8 @@ return [
     'default_locale' => 'sr-Latn',
     'timezone' => 'Europe/Belgrade',
     // Bootstrap: these e-mails act as Super Admin until the super_admin role is assigned in the UI.
+    // First install only: lets you open /system/migrations?token=... and /system/import while there are no users yet. Remove after import.
+    'setup_token' => '',
     'super_admin_emails' => ['owner@example.com'],
     // Outgoing e-mail (cron sends the queue). secure: ssl (465) | tls (587) | none
     'smtp' => ['host' => '', 'port' => 465, 'secure' => 'ssl', 'user' => '', 'pass' => '', 'from_email' => 'orba@example.com', 'from_name' => 'ORBA'],

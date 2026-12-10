@@ -64,6 +64,22 @@ final class Auth
         return self::hasRole('super_admin');
     }
 
+    /**
+     * First-install access to the system pages (migrations, import) while the users table is missing or empty.
+     * Needs 'setup_token' (20+ chars) in config.php, passed once as ?token=... Ends by itself when users exist.
+     */
+    public static function setupAccess(): bool
+    {
+        $tok = (string)Config::get('setup_token', '');
+        if (strlen($tok) < 20) { return false; }
+        $given = $_GET['token'] ?? Session::get('setup_token');
+        if (!is_string($given) || !hash_equals($tok, $given)) { return false; }
+        try { $n = (int)Db::pdo()->query('SELECT COUNT(*) FROM users')->fetchColumn(); } catch (\Throwable) { $n = 0; }
+        if ($n > 0) { Session::forget('setup_token'); return false; }
+        Session::put('setup_token', $given);
+        return true;
+    }
+
     public static function hasRole(string $code): bool
     {
         $u = self::user();
