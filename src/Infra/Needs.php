@@ -56,7 +56,7 @@ final class Needs
      * @param list<string> $allowedLocations
      * @return array{requisition_id:?string,request_number:?string,created:list<array{item_id:string,product_id:string}>,conflicts:array<string,array<string,mixed>>}
      */
-    public function create(string $orgId, string $actor, string $locationId, array $lines, bool $quantityRequired, array $allowedLocations, string $ip = '', string $ua = ''): array
+    public function create(string $orgId, string $actor, string $locationId, array $lines, bool $quantityRequired, array $allowedLocations, string $ip = '', string $ua = '', ?array $visibleProducts = null): array
     {
         if (!in_array($locationId, $allowedLocations, true)) { throw new UserInputException(['needs.error_location']); }
         $clean = [];
@@ -67,6 +67,8 @@ final class Needs
         }
         if ($clean === []) { throw new UserInputException(['needs.error_empty']); }
         if (count($clean) > self::MAX_LINES) { throw new UserInputException(['needs.error_too_many']); }
+        // R-05: a restricted member cannot request products outside their roles' catalogue, whatever the browser sends
+        if ($visibleProducts !== null && array_diff(array_keys($clean), $visibleProducts) !== []) { throw new UserInputException(['needs.error_product']); }
 
         $in = implode(',', array_fill(0, count($clean), '?'));
         $st = $this->pdo->prepare("SELECT id, base_unit_id FROM products WHERE organization_id = ? AND is_active = 1 AND id IN ($in)");
@@ -151,7 +153,7 @@ final class Needs
      * @param ?list<string> $locationIds restrict to these locations (null = all); $onlyMembership restricts to one requester
      * @return list<array<string,mixed>>
      */
-    public function list(string $orgId, ?array $locationIds, ?string $onlyMembership, int $limit = 60): array
+    public function list(string $orgId, ?array $locationIds, ?string $onlyMembership, int $limit = 60, ?array $visibleProducts = null): array
     {
         $sql = 'SELECT ri.id, ri.status, ri.requested_quantity AS quantity, ri.hold_reason_code, ri.note, r.request_number, r.requested_at, r.requested_by_membership_id,
                        p.id AS product_id, p.name AS product, u.symbol AS unit, l.name AS location, us.full_name AS requester
@@ -163,6 +165,10 @@ final class Needs
         if ($locationIds !== null) {
             if ($locationIds === []) { return []; }
             $sql .= ' AND r.location_id IN (' . implode(',', array_fill(0, count($locationIds), '?')) . ')'; $args = array_merge($args, $locationIds);
+        }
+        if ($visibleProducts !== null) {
+            if ($visibleProducts === []) { return []; }
+            $sql .= ' AND ri.product_id IN (' . implode(',', array_fill(0, count($visibleProducts), '?')) . ')'; $args = array_merge($args, $visibleProducts);
         }
         $sql .= ' ORDER BY r.requested_at DESC, ri.id LIMIT ' . max(1, min(200, $limit));
         $st = $this->pdo->prepare($sql);

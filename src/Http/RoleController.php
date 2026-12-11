@@ -84,4 +84,36 @@ final class RoleController
         Session::flash('done', t('roles.saved'));
         View::redirect('/roles/' . $id);
     }
+
+    /** GET /roles/{id}/catalog: R-05, restrict the role to chosen products. */
+    public static function catalog(array $p): void
+    {
+        $u = self::guard(); $a = self::admin();
+        $role = $a->find($u['organization_id'], (string)($p['id'] ?? ''));
+        if (!$role) { http_response_code(404); exit('Not found'); }
+        self::catalogForm($role, $a->catalog($u['organization_id'], $role['id']), [], $u);
+    }
+
+    public static function saveCatalog(array $p): void
+    {
+        $u = self::guard(true); $a = self::admin(); [$ip, $ua] = self::ctx();
+        $role = $a->find($u['organization_id'], (string)($p['id'] ?? ''));
+        if (!$role) { http_response_code(404); exit('Not found'); }
+        $restricts = ($_POST['restricts'] ?? '') === '1';
+        $ids = array_map('strval', (array)($_POST['products'] ?? []));
+        try { $a->setCatalog($u['organization_id'], $u['membership_id'], $role['id'], $restricts, $ids, $ip, $ua); }
+        catch (UserInputException $e) {
+            http_response_code(422);
+            self::catalogForm($role, ['restricts' => $restricts, 'product_ids' => $ids], $e->keys, $u);
+            return;
+        }
+        Session::flash('done', t('roles.catalog_saved'));
+        View::redirect('/roles/' . $role['id'] . '/catalog');
+    }
+
+    private static function catalogForm(array $role, array $state, array $errors, array $u): void
+    {
+        View::render('roles/catalog', ['role' => $role, 'state' => $state, 'products' => self::admin()->pickableProducts($u['organization_id']),
+            'errors' => $errors, 'done' => Session::flash('done'), 'active' => 'roles']);
+    }
 }

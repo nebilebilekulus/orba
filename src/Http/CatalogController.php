@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Orba\Http;
 
 use Orba\Core\{Auth, Db, I18n};
-use Orba\Infra\{ProductSearch, ProductThumbs};
+use Orba\Infra\{CatalogScope, ProductSearch, ProductThumbs};
 
 /** Quick product search (R-04) and product thumbnails. Read-only on the catalogue (R-18). */
 final class CatalogController
@@ -23,7 +23,9 @@ final class CatalogController
         $u = Auth::user();
         if (!$u) { http_response_code(401); header('Content-Type: application/json'); echo '{"error":"auth"}'; return; }
         $q = mb_substr((string)($_GET['q'] ?? ''), 0, 100, 'UTF-8');
-        $rows = (new ProductSearch(Db::pdo()))->search($u['organization_id'], $q, I18n::locale(), 8);
+        $pdo = Db::pdo();
+        $scope = Auth::isSuperAdmin() ? null : (new CatalogScope($pdo))->productIds($u['organization_id'], $u['membership_id']); // R-05
+        $rows = (new ProductSearch($pdo))->search($u['organization_id'], $q, I18n::locale(), 8, null, $scope);
         $out = array_map(static fn(array $r): array => [
             'id' => $r['id'], 'name' => $r['name'], 'source' => $r['translated'] ? $r['source'] : '', 'unit' => $r['unit'],
             'thumb' => $r['has_image'] ? '/media/product/' . rawurlencode($r['id']) : null,

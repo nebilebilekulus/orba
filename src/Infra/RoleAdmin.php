@@ -18,15 +18,15 @@ final class RoleAdmin
         class_exists(UserAdmin::class); // loads UserAdmin.php, which also declares UserInputException and uuid()
     }
 
-    /** @return list<array{id:string,code:string,name:string,is_system:int,members:int,perms:int}> */
+    /** @return list<array{id:string,code:string,name:string,is_system:int,members:int,perms:int,restricted:int}> */
     public function all(string $orgId): array
     {
-        $st = $this->pdo->prepare("SELECT r.id, r.code, r.name, r.is_system,
+        $st = $this->pdo->prepare("SELECT r.id, r.code, r.name, r.is_system, r.restricts_catalog,
                 (SELECT COUNT(*) FROM membership_roles mr JOIN memberships m ON m.id = mr.membership_id WHERE mr.role_id = r.id AND mr.organization_id = r.organization_id AND m.status = 'active') AS members,
                 (SELECT COUNT(*) FROM role_permissions rp WHERE rp.role_id = r.id AND rp.organization_id = r.organization_id) AS perms
               FROM roles r WHERE r.organization_id = ? ORDER BY r.is_system DESC, r.name");
         $st->execute([$orgId]);
-        return array_map(static fn($r) => ['id' => $r['id'], 'code' => $r['code'], 'name' => $r['name'], 'is_system' => (int)$r['is_system'], 'members' => (int)$r['members'], 'perms' => (int)$r['perms']], $st->fetchAll(PDO::FETCH_ASSOC));
+        return array_map(static fn($r) => ['id' => $r['id'], 'code' => $r['code'], 'name' => $r['name'], 'is_system' => (int)$r['is_system'], 'members' => (int)$r['members'], 'perms' => (int)$r['perms'], 'restricted' => (int)$r['restricts_catalog']], $st->fetchAll(PDO::FETCH_ASSOC));
     }
 
     /** @return ?array{id:string,code:string,name:string,is_system:int,codes:list<string>} */
@@ -37,6 +37,56 @@ final class RoleAdmin
         $r = $st->fetch(PDO::FETCH_ASSOC);
         if (!$r) { return null; }
         return ['id' => $r['id'], 'code' => $r['code'], 'name' => $r['name'], 'is_system' => (int)$r['is_system'], 'codes' => $this->codes($orgId, $id)];
+    }
+
+    /** @return array{restricts:bool,product_ids:list<string>} R-05: is the role restricted, and which products are linked to it */
+    public function catalog(string $orgId, string $roleId): array
+    {
+        $st = $this->pdo->prepare('SELECT restricts_catalog FROM roles WHERE id = ? AND organization_id = ?');
+        $st->execute([$roleId, $orgId]);
+        $flag = $st->fetchColumn();
+        if ($flag === false) { throw new UserInputException(['roles.error_not_found']); }
+        $st = $this->pdo->prepare('SELECT product_id FROM product_roles WHERE organization_id = ? AND role_id = ?');
+        $st->execute([$orgId, $roleId]);
+        return ['restricts' => (int)$flag === 1, 'product_ids' => array_values($st->fetchAll(PDO::FETCH_COLUMN))];
+    }
+
+    /** @return list<array{id:string,name:string,category:string}> active products with their category, for the picker */
+    public function pickableProducts(string $orgId): array
+    {
+        $st = $this->pdo->prepare("SELECT p.id, p.name, COALESCE(c.name, '') AS category FROM products p LEFT JOIN product_categories c ON c.id = p.category_id AND c.organization_id = p.organization_id
+                                   WHERE p.organization_id = ? AND p.is_active = 1 ORDER BY (c.name IS NULL), c.name, p.name");
+        $st->execute([$orgId]);
+        return $st->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * R-05: mark the role restricted or not and replace its product links. Roles and products are never deleted;
+     * only the link rows change, in one transaction with the audit row.
+     * @param list<string> $productIds
+     */
+    public function setCatalog(string $orgId, ?string $actor, string $roleId, bool $restricts, array $productIds, string $ip = '', string $ua = ''): void
+    {
+        $before = $this->catalog($orgId, $roleId);
+        $productIds = array_values(array_unique(array_map('strval', $productIds)));
+        if ($productIds !== []) {
+            $in = implode(',', array_fill(0, count($productIds), '?'));
+            $st = $this->pdo->prepare("SELECT COUNT(*) FROM products WHERE organization_id = ? AND id IN ($in)");
+            $st->execute(array_merge([$orgId], $productIds));
+            if ((int)$st->fetchColumn() !== count($productIds)) { throw new UserInputException(['roles.error_product']); }
+        }
+        sort($productIds);
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare('UPDATE roles SET restricts_catalog = ? WHERE id = ? AND organization_id = ?')->execute([$restricts ? 1 : 0, $roleId, $orgId]);
+            $this->pdo->prepare('DELETE FROM product_roles WHERE organization_id = ? AND role_id = ?')->execute([$orgId, $roleId]);
+            $ins = $this->pdo->prepare('INSERT INTO product_roles (organization_id, role_id, product_id, created_at) VALUES (?, ?, ?, NOW())');
+            foreach ($productIds as $pid) { $ins->execute([$orgId, $roleId, $pid]); }
+            $this->audit($orgId, $actor, 'role.catalog', $roleId,
+                ['restricts' => $before['restricts'], 'products' => count($before['product_ids'])],
+                ['restricts' => $restricts, 'products' => count($productIds)], $ip, $ua);
+            $this->pdo->commit();
+        } catch (\Throwable $e) { $this->pdo->rollBack(); throw $e; }
     }
 
     /** @return list<array{id:string,code:string,description:string}> every permission the system knows (global table) */

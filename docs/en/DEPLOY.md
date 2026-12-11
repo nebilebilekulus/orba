@@ -36,3 +36,6 @@ Upload the changed files, then as Super Admin → backup → *Apply migrations* 
 
 ## Update 8: cut-over rehearsal (no migration)
 Upload the changed files. As Super Admin: export a fresh dump from PROCURA (phpMyAdmin → Export, SQL, with column names), upload it to `storage/import/`, then menu *Compare with PROCURA* → choose the file → *Compare*. The screen only reads: it loads the dump into temporary copies and shows what is new, changed, or only in ORBA. It can be repeated as often as needed.
+
+## Update 9: role catalogue (needs migration 0008)
+Upload the changed files, then as Super Admin → backup → *Apply migrations* (0008 adds `roles.restricts_catalog` and the table `product_roles`; all roles stay unrestricted). New: *Roles → Role catalogue* per role: tick "Restrict this role" and the products it may see (for the hygienist role, the hygiene products). Nothing changes for anyone until a role is marked restricted *and* assigned. Test with a user who has only that role.
