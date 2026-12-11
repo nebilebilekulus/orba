@@ -8,6 +8,7 @@
 <li><a href="/" <?= $active === 'dashboard' ? 'aria-current="page"' : '' ?>><?= e(t('nav.dashboard')) ?></a></li>
 <li><a href="/catalog/quick" <?= $active === 'quick' ? 'aria-current="page"' : '' ?>><?= e(t('nav.quick')) ?></a></li>
 <?php if (\Orba\Core\Auth::can('users.manage')): ?><li><a href="/users" <?= $active === 'users' ? 'aria-current="page"' : '' ?>><?= e(t('nav.users')) ?></a></li><?php endif; ?>
+<?php if (\Orba\Core\Auth::can('roles.manage')): ?><li><a href="/roles" <?= $active === 'roles' ? 'aria-current="page"' : '' ?>><?= e(t('nav.roles')) ?></a></li><?php endif; ?>
 <?php if (\Orba\Core\Auth::isSuperAdmin()): ?><li><a href="/system/migrations" <?= $active === 'system' ? 'aria-current="page"' : '' ?>><?= e(t('nav.system')) ?></a></li><li><a href="/system/import"><?= e(t('nav.import')) ?></a></li><li><a href="/system/mail"><?= e(t('nav.mail')) ?></a></li><?php endif; ?>
 </ul></nav>
 <div class="side-foot"><a href="/account"><?= e($u['name'] ?? '') ?></a>

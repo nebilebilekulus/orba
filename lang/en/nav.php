@@ -9,5 +9,6 @@ return [
     'nav.admin' => 'Administration',
     'nav.quick' => 'Quick search',
     'nav.catalog' => 'Catalogue',
+    'nav.roles' => 'Roles',
     'nav.logout' => 'Sign out',
 ];
