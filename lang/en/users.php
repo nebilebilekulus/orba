@@ -25,6 +25,7 @@ return [
     'users.f_language' => 'Language',
     'users.lang_sr-Latn' => 'Srpski (latinica)',
     'users.lang_en' => 'English',
+    'users.lang_ne' => 'नेपाली',
     'users.scope_assigned' => 'Selected locations only',
     'users.scope_all' => 'All locations',
     'users.self_note' => 'You cannot change your own roles or locations.',

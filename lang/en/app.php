@@ -5,4 +5,5 @@ return [
     'app.footer' => 'ORBA — by Pantić & Claude',
     'app.csrf_failed' => 'Request rejected (session expired). Reload the page.',
     'app.forbidden' => 'You do not have access to this page.',
+    'app.translation_draft' => 'This translation is a working draft; please report mistakes.',
 ];

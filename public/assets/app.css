@@ -1,6 +1,6 @@
 /* ORBA base styles. Mobile first; palette shared with NEBA (same owner, same look). */
 :root{--ink:#1d2433;--muted:#5b6475;--line:#e3e6eb;--bg:#f4f5f7;--card:#fff;--accent:#1f5fd1;--side:#1d2433;--warn:#8a4b06;--warn-bg:#fffaeb;--ok:#067647;--ok-bg:#ecfdf3;--bad:#b42318;--bad-bg:#fef3f2}
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari","Nirmala UI","Kohinoor Devanagari","Devanagari Sangam MN",Mangal,sans-serif;color:var(--ink);background:var(--bg)}
 a{color:var(--accent)}h1{font-size:1.5rem;margin:0}.muted{color:var(--muted)}.text-warn{color:var(--warn)}
 .shell{display:flex;flex-direction:column;min-height:100vh}.side{background:var(--side);color:#e6e9ef;padding:12px 16px}
 .brand strong{display:block;font-size:1.3rem;letter-spacing:.08em}.brand span{font-size:.75rem;color:#a9b1c1}
@@ -27,5 +27,8 @@ fieldset{border:1px solid var(--line);border-radius:8px;margin:16px 0 0;padding:
 label.check{display:flex;gap:8px;align-items:center;min-height:44px;margin:0;font-size:1rem}input[type=checkbox],input[type=radio]{width:22px;height:22px}
 .temp{background:var(--warn-bg);border-color:#fec84b}.pw code{font-size:1.5rem;letter-spacing:.06em;user-select:all}
 h2{font-size:1.1rem;margin:16px 0 4px}
+html[lang=ne] body{font-size:17px;line-height:1.7}html[lang=ne] label,html[lang=ne] th{font-size:1rem}
+.langs a{margin-right:8px}.langs a[aria-current]{font-weight:700;text-decoration:none}.plain .langs{display:block;text-align:center;margin:8px 0}
+.draft-note{background:var(--warn-bg);color:var(--warn);padding:8px 12px;border-radius:8px;font-size:.9rem}
 @media(min-width:900px){.grid2{grid-template-columns:1fr 1fr}.filters{grid-template-columns:2fr 1fr 1fr 1fr auto}}
 @media(min-width:900px){.shell{flex-direction:row}.side{width:240px;flex:0 0 240px;padding:24px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}.side-foot{margin-top:auto}.content{padding:24px 32px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}

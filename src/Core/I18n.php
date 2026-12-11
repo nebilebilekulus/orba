@@ -5,7 +5,9 @@ namespace Orba\Core;
 /** All UI text comes from lang/<locale>/<file>.php; key format "file.key". */
 final class I18n
 {
-    public const LOCALES = ['sr-Latn', 'en'];
+    public const LOCALES = ['sr-Latn', 'en', 'ne'];
+    /** Name of each language written in that language (for the language switcher). */
+    public const LABELS = ['sr-Latn' => 'SR', 'en' => 'EN', 'ne' => 'नेपाली'];
     private static string $locale = 'sr-Latn';
     private static string $dir = '';
     /** @var array<string,array<string,string>> */

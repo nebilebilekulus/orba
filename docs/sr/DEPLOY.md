@@ -14,3 +14,8 @@ Token radi samo dok je tabela `users` prazna ili ne postoji, pa prestaje da važ
 
 ## Ažuriranje 2: korisnici i nalog (bez migracije)
 Otpremiti izmenjene fajlove preko istih putanja (File Manager → Upload → Extract). Nova migracija i izmena `config.php` nisu potrebne; opciono `'base_url' => 'https://orba.pantic.rs'` određuje link u pozivnim e-mailovima (inače se uzima iz adrese koju administrator koristi). Nove stranice: *Korisnici* (lista, pravljenje, izmena, reset, deaktivacija) i *Moj nalog* (jezik, telefon, obaveštenja, lozinka). Vidi `docs/sr/USERS.md`.
+
+## Ažuriranje 3: prevodi i nepalski (traži migraciju 0004)
+1. Otpremiti izmenjene fajlove (File Manager → Upload → Extract).
+2. Prijaviti se kao Super Admin → *Sistem* → štiklirati rezervnu kopiju → *Primeni migracije* (primenjuje `0004_translations.sql`, dodaje jednu novu tabelu, ništa postojeće ne menja).
+3. Izbor jezika: SR · EN · नेपाली (i na stranici za prijavu). Nepalski tekst je **mašinski nacrt**; mora da ga pregleda neko ko govori nepalski. Administratorski ekrani ostaju na engleskom kad se izabere nepalski.

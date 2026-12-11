@@ -25,6 +25,7 @@ return [
     'users.f_language' => 'Jezik',
     'users.lang_sr-Latn' => 'Srpski (latinica)',
     'users.lang_en' => 'English',
+    'users.lang_ne' => 'नेपाली',
     'users.scope_assigned' => 'Samo izabrane lokacije',
     'users.scope_all' => 'Sve lokacije',
     'users.self_note' => 'Svoje uloge i lokacije ne možete menjati.',
