@@ -48,6 +48,32 @@ final class Auth
         return ['ok' => true, 'error' => null];
     }
 
+    /**
+     * Re-check the signed-in account on every request: a deactivated account is signed out at once (U-08),
+     * and the forced password change flag is current (U-06).
+     */
+    public static function refresh(): void
+    {
+        $u = Session::get('user');
+        if (!is_array($u)) { return; }
+        $row = false;
+        try {
+            $st = Db::pdo()->prepare('SELECT u.is_active, u.must_change_password, u.language_preference, m.status FROM users u JOIN memberships m ON m.id = ? AND m.user_id = u.id WHERE u.id = ?');
+            $st->execute([$u['membership_id'] ?? '', $u['id'] ?? '']);
+            $row = $st->fetch();
+        } catch (\Throwable) { $row = false; }
+        if (!$row || (int)$row['is_active'] !== 1 || $row['status'] !== 'active') {
+            Session::destroy();
+            Session::start();
+            return;
+        }
+        $u['must_change'] = (int)$row['must_change_password'] === 1;
+        $u['locale'] = $row['language_preference'];
+        Session::put('user', $u);
+    }
+
+    public static function mustChangePassword(): bool { return (bool)(self::user()['must_change'] ?? false); }
+
     /** @return array<string,mixed>|null */
     public static function user(): ?array
     {

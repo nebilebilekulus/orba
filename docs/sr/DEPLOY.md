@@ -8,6 +8,9 @@
 4. Otpremiti PROCURA dump u `storage/import/` (File Manager). Otvoriti `/system/import?token=<setup_token>` → pregled → uporediti brojeve → ukucati `UVOZ`.
 5. Prijaviti se postojećim PROCURA nalogom. Ukloniti `setup_token` iz `config.php`.
 6. Prijaviti se → *Sistem → Probni e-mail* → *Pošalji probni e-mail*. Šalje na tvoju adresu preko bloka `smtp` iz `config.php`, a ako ne uspe prikazuje tačnu grešku (npr. sertifikat koji ne odgovara imenu u `host`).
-7. cPanel → Cron Jobs: na svakih 15 minuta `php <putanja>/tools/cron.php` (putanja onako kako je cPanel prikazuje; ne pogađati).
+7. cPanel → Cron Jobs: na svakih 15 minuta `php <putanja>/tools/cron.php` (putanja onako kako je cPanel prikazuje; ne pogađati). cPanel može da pokrene CGI PHP: skripta radi i sa CLI i sa CGI i u svaki red loga upisuje `php=<verzija>/<sapi>`, pa `storage/cron.log` pokazuje i koji PHP radi.
 
 Token radi samo dok je tabela `users` prazna ili ne postoji, pa prestaje da važi sam posle uvoza.
+
+## Ažuriranje 2: korisnici i nalog (bez migracije)
+Otpremiti izmenjene fajlove preko istih putanja (File Manager → Upload → Extract). Nova migracija i izmena `config.php` nisu potrebne; opciono `'base_url' => 'https://orba.pantic.rs'` određuje link u pozivnim e-mailovima (inače se uzima iz adrese koju administrator koristi). Nove stranice: *Korisnici* (lista, pravljenje, izmena, reset, deaktivacija) i *Moj nalog* (jezik, telefon, obaveštenja, lozinka). Vidi `docs/sr/USERS.md`.

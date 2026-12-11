@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 use Orba\Core\{Auth, Config, Csrf, Db, I18n, Session};
-use Orba\Http\{Router, Users, View};
+use Orba\Http\{AccountController, Router, UserController, View};
 use Orba\Infra\{MailProbe, Migrator, ProcuraImporter};
 
 $root = dirname(__DIR__);
@@ -16,10 +16,15 @@ require $root . '/src/helpers.php';
 Config::load($root);
 date_default_timezone_set((string)Config::get('timezone', 'Europe/Belgrade'));
 Session::start();
+Auth::refresh();
 $locale = (string)(Session::get('locale') ?? Auth::user()['locale'] ?? Config::get('default_locale', 'sr-Latn'));
 if (isset($_GET['lang']) && in_array($_GET['lang'], I18n::LOCALES, true)) { $locale = $_GET['lang']; Session::put('locale', $locale); }
 I18n::init($root . '/lang', $locale);
 View::$dir = $root . '/templates';
+
+// U-06: a temporary password must be replaced before anything else is reachable.
+$path = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
+if (Auth::user() && Auth::mustChangePassword() && !in_array($path, ['/account/password', '/logout'], true)) { View::redirect('/account/password'); }
 
 $requirePost = static function (): void {
     if (!Csrf::valid($_POST['_csrf'] ?? null)) { http_response_code(419); exit(t('app.csrf_failed')); }
@@ -43,7 +48,7 @@ $r->post('/logout', static function () use ($requirePost): void { $requirePost()
 $r->get('/', static function () use ($requireLogin): void {
     $requireLogin();
     $org = Auth::user()['organization_id'];
-    $rows = Users::list($org);
+    $rows = (new \Orba\Infra\UserAdmin(Db::pdo()))->search($org);
     $stats = [
         'users' => count(array_filter($rows, fn($u) => (int)$u['is_active'] === 1)),
         'never' => count(array_filter($rows, fn($u) => $u['last_login_at'] === null && (int)$u['is_active'] === 1)),
@@ -51,11 +56,18 @@ $r->get('/', static function () use ($requireLogin): void {
     ];
     View::render('dashboard/index', ['stats' => $stats, 'active' => 'dashboard']);
 });
-$r->get('/users', static function () use ($requireLogin): void {
-    $requireLogin();
-    if (!Auth::can('users.manage')) { http_response_code(403); exit(t('app.forbidden')); }
-    View::render('users/index', ['users' => Users::list(Auth::user()['organization_id']), 'active' => 'users']);
-});
+$r->get('/users', static fn() => UserController::index());
+$r->get('/users/new', static fn() => UserController::create());
+$r->post('/users', static fn() => UserController::store());
+$r->get('/users/{id}', static fn(array $p) => UserController::edit($p));
+$r->post('/users/{id}', static fn(array $p) => UserController::update($p));
+$r->post('/users/{id}/reset', static fn(array $p) => UserController::reset($p));
+$r->post('/users/{id}/deactivate', static fn(array $p) => UserController::setActive($p, false));
+$r->post('/users/{id}/activate', static fn(array $p) => UserController::setActive($p, true));
+$r->get('/account', static fn() => AccountController::show());
+$r->post('/account', static fn() => AccountController::save());
+$r->get('/account/password', static fn() => AccountController::passwordForm());
+$r->post('/account/password', static fn() => AccountController::passwordSave());
 $migrator = static fn(): Migrator => new Migrator(Db::pdo(), dirname(__DIR__) . '/database/migrations');
 $r->get('/system/migrations', static function () use ($requireLogin, $migrator, $requireSystem): void {
     $requireSystem();

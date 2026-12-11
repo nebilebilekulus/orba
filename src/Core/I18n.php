@@ -22,8 +22,15 @@ final class I18n
 
     public static function t(string $key, array $params = []): string
     {
+        return self::tIn(self::$locale, $key, $params);
+    }
+
+    /** Translate into a given locale (e.g. an e-mail to a user whose language differs from the admin's). */
+    public static function tIn(string $locale, string $key, array $params = []): string
+    {
+        if (!in_array($locale, self::LOCALES, true)) { $locale = 'sr-Latn'; }
         [$file, $k] = explode('.', $key, 2) + [1 => ''];
-        $text = self::load(self::$locale, $file)["$file.$k"]
+        $text = self::load($locale, $file)["$file.$k"]
             ?? self::load('en', $file)["$file.$k"]
             ?? $key;
         foreach ($params as $name => $value) {

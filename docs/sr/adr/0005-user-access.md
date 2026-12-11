@@ -1,0 +1,2 @@
+# ADR-0005 Pristup korisnika
+Status: predloženo. Isti model kao u NEBA: administrator pravi nalog, privremena lozinka, obavezna promena pri prvoj prijavi, reset od strane administratora, deaktivacija umesto brisanja. Izabrano umesto jednokratnih linkova u e-mailu jer ne traži novu tabelu ni rad sa tokenima, radi i za osoblje koje ne čita e-mail i odgovara onome što vlasnik već koristi u NEBA. Cena: opcioni pozivni e-mail nosi privremenu lozinku; ublažava je obavezna promena. Tok sa linkom može kasnije da je zameni bez menjanja modela uloga. Detalji: `docs/sr/USERS.md`.

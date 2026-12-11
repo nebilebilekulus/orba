@@ -5,6 +5,7 @@ return [
     'nav.system' => 'Sistem',
     'nav.import' => 'Uvoz iz PROCURE',
     'nav.mail' => 'Probni e-mail',
+    'nav.account' => 'Moj nalog',
     'nav.admin' => 'Administracija',
     'nav.logout' => 'Odjava',
 ];
