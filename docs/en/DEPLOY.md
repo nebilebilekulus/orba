@@ -45,3 +45,6 @@ Upload the changed files, then as Super Admin → backup → *Apply migrations* 
 
 ## Update 11: product administration (no migration)
 Upload the changed files (no migration). New menu item *Products* (holders of `catalog.manage`): list with search, new/edit product, aliases, supplier links with the primary supplier, picture, and *Product groups*. Nothing is deleted, only deactivated; every change is in the audit log. Take a database backup before the first bulk edits of the catalogue.
+
+## Update 12: connect suppliers, clearer product list (no migration)
+Upload the changed files. *Products*: picture per row, filter by supplier and "no supplier", and the new page *Connect suppliers* (tick products, choose one supplier, save).

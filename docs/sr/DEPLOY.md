@@ -45,3 +45,6 @@ Otpremi izmenjene fajlove, zatim kao Super Admin → backup → *Primeni migraci
 
 ## Ažuriranje 11: administracija proizvoda (bez migracije)
 Otpremi izmenjene fajlove (bez migracije). Nova stavka menija *Proizvodi* (ko ima `catalog.manage`): lista sa pretragom, novi/izmena proizvoda, alias-i, veze sa dobavljačima sa glavnim dobavljačem, slika i *Grupe proizvoda*. Ništa se ne briše, samo deaktivira; svaka izmena je u audit logu. Pre prvih većih izmena kataloga napravi backup baze.
+
+## Ažuriranje 12: povezivanje dobavljača, preglednija lista proizvoda (bez migracije)
+Otpremi izmenjene fajlove. *Proizvodi*: slika uz svaki red, filter po dobavljaču i „bez dobavljača“, i nova stranica *Poveži dobavljače* (označi proizvode, izaberi jednog dobavljača, sačuvaj).
