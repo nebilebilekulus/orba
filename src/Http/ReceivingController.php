@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Orba\Http;
 
 use Orba\Core\{Auth, Csrf, Db, Session};
-use Orba\Infra\{LocationAccess, Receiving, UserInputException};
+use Orba\Infra\{DeliveryPhotos, LocationAccess, Receiving, UserInputException};
 
 /** /receiving: open orders and goods receipt; default action is "arrived as written" (docs/en/REQUISITIONS.md R-10). */
 final class ReceivingController
@@ -17,19 +17,30 @@ final class ReceivingController
         return $u;
     }
 
+    private static function photos(): DeliveryPhotos { return new DeliveryPhotos(Db::pdo(), dirname(__DIR__, 2) . '/storage'); }
+
+    /** A photo bigger than post_max_size arrives as an empty request; tell the user instead of showing a CSRF error. */
+    private static function tooBig(): bool { return empty($_POST) && empty($_FILES) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0; }
+
     public static function index(): void
     {
         $u = self::guard();
         $pdo = Db::pdo();
         $scope = Auth::isSuperAdmin() ? null : LocationAccess::ids($pdo, $u['organization_id'], $u['membership_id']);
-        View::render('receiving/index', ['orders' => (new Receiving($pdo))->openOrders($u['organization_id'], $scope), 'locations' => LocationAccess::named($pdo, $u['organization_id'], $u['membership_id']),
-            'idem' => bin2hex(random_bytes(12)), 'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'receiving']);
+        $ph = self::photos();
+        $locs = LocationAccess::named($pdo, $u['organization_id'], $u['membership_id']);
+        $policies = [];
+        foreach ($locs as $l) { $policies[$l['id']] = $ph->policy($u['organization_id'], $l['id']); }
+        View::render('receiving/index', ['orders' => (new Receiving($pdo))->openOrders($u['organization_id'], $scope), 'locations' => $locs, 'policies' => $policies,
+            'recent' => $ph->recent($u['organization_id'], $scope), 'canPhoto' => Auth::can('delivery.receive'),
+            'idem' => bin2hex(random_bytes(12)), 'done' => Session::flash('done'), 'warn' => Session::flash('warn'), 'error' => Session::flash('error'), 'active' => 'receiving']);
     }
 
     public static function receive(array $p): void
     {
+        if (self::tooBig()) { Session::flash('error', t('receiving.error_photo_size')); View::redirect('/receiving'); }
         $u = self::guard(true);
-        $pdo = Db::pdo();
+        $pdo = Db::pdo(); $org = $u['organization_id']; $ph = self::photos(); $stored = [];
         $allowed = LocationAccess::ids($pdo, $u['organization_id'], $u['membership_id']);
         $asIs = isset($_POST['asis']);
         $rec = []; $notes = [];
@@ -37,11 +48,44 @@ final class ReceivingController
             foreach ((array)($_POST['qty'] ?? []) as $id => $v) { if (is_scalar($v) && trim((string)$v) !== '') { $rec[(string)$id] = (string)$v; } }
             foreach ((array)($_POST['note'] ?? []) as $id => $v) { if (is_scalar($v)) { $notes[(string)$id] = (string)$v; } }
         }
+        $loc = (string)($_POST['location_id'] ?? '');
         try {
-            $r = (new Receiving($pdo))->receive($u['organization_id'], $u['membership_id'], (string)($p['id'] ?? ''), (string)($_POST['location_id'] ?? ''), trim((string)($_POST['delivery_number'] ?? '')) ?: null,
-                $rec, $notes, !$asIs && !empty($_POST['close_remainder']), $allowed, (string)($_POST['idem'] ?? ''));
+            $stored = $ph->store($org, (array)($_FILES['photo'] ?? []));
+            $policy = $ph->policy($org, $loc);
+            $r = (new Receiving($pdo))->receive($org, $u['membership_id'], (string)($p['id'] ?? ''), $loc, trim((string)($_POST['delivery_number'] ?? '')) ?: null,
+                $rec, $notes, !$asIs && !empty($_POST['close_remainder']), $allowed, (string)($_POST['idem'] ?? ''), $stored, $policy);
+            if ($r['duplicate']) { $ph->discard($stored, $org); }
             Session::flash('done', t($r['closed'] ? 'receiving.done_closed' : 'receiving.done_partial'));
-        } catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+            if ($policy === 'recommended' && $stored === [] && !$r['duplicate']) { Session::flash('warn', t('receiving.warn_no_photo')); }
+        } catch (UserInputException $e) { $ph->discard($stored, $org); Session::flash('error', t_err($e->keys[0])); }
+        catch (\Throwable $e) { $ph->discard($stored, $org); throw $e; }
         View::redirect('/receiving');
+    }
+
+    /** POST /receiving/delivery/{id}/photo: add photos to a receipt recorded without them. */
+    public static function addPhoto(array $p): void
+    {
+        if (self::tooBig()) { Session::flash('error', t('receiving.error_photo_size')); View::redirect('/receiving'); }
+        $u = self::guard(true); $org = $u['organization_id']; $ph = self::photos(); $stored = [];
+        try {
+            $stored = $ph->store($org, (array)($_FILES['photo'] ?? []));
+            $ph->addLater($org, $u['membership_id'], (string)($p['id'] ?? ''), $stored);
+            Session::flash('done', t('receiving.photo_added'));
+        } catch (UserInputException $e) { $ph->discard($stored, $org); Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/receiving');
+    }
+
+    /** GET /media/delivery/{id}: the photo, only for signed-in users with receiving rights of the same organisation. */
+    public static function photo(array $p): void
+    {
+        $u = Auth::user();
+        if (!$u) { http_response_code(401); return; }
+        if (!Auth::can('delivery.receive') && !Auth::can('purchase_order.view')) { http_response_code(403); return; }
+        $file = self::photos()->resolve($u['organization_id'], (string)($p['id'] ?? ''));
+        if ($file === null) { http_response_code(404); return; }
+        header('Content-Type: image/jpeg');
+        header('Cache-Control: private, max-age=86400');
+        header('Content-Length: ' . filesize($file));
+        readfile($file);
     }
 }
