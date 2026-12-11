@@ -7,5 +7,7 @@ return [
     'nav.mail' => 'Test e-mail',
     'nav.account' => 'My account',
     'nav.admin' => 'Administration',
+    'nav.quick' => 'Quick search',
+    'nav.catalog' => 'Catalogue',
     'nav.logout' => 'Sign out',
 ];

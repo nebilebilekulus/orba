@@ -2,3 +2,6 @@ config/config.php
 vendor/
 *.log
 .DS_Store
+
+storage/cache/
+storage/product-images/

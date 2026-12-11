@@ -19,3 +19,8 @@ Otpremiti izmenjene fajlove preko istih putanja (File Manager → Upload → Ext
 1. Otpremiti izmenjene fajlove (File Manager → Upload → Extract).
 2. Prijaviti se kao Super Admin → *Sistem* → štiklirati rezervnu kopiju → *Primeni migracije* (primenjuje `0004_translations.sql`, dodaje jednu novu tabelu, ništa postojeće ne menja).
 3. Izbor jezika: SR · EN · नेपाली (i na stranici za prijavu). Nepalski tekst je **mašinski nacrt**; mora da ga pregleda neko ko govori nepalski. Administratorski ekrani ostaju na engleskom kad se izabere nepalski.
+
+## Ažuriranje 4: brza pretraga proizvoda (bez migracije)
+1. Otpremiti izmenjene fajlove (File Manager → Upload → Extract). Nova stavka menija: *Brza pretraga*.
+2. **Sličice:** u bazi je samo ime fajla (`products.image_path`), same slike nisu uvezene. Da bi se sličice videle, sadržaj direktorijuma `storage/product-images/` iz PROCURE kopirati u `storage/product-images/` u ORBA (van javnog direktorijuma; isti nazivi fajlova). Bez toga pretraga radi, a umesto slike je prazan okvir. Smanjene kopije (96 px) ORBA sama pravi u `storage/cache/` (traži PHP ekstenziju GD; bez nje se prikazuje original).
+3. Provera: *Brza pretraga* → ukucati dva slova poznatog proizvoda.

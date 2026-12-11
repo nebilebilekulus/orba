@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 use Orba\Core\{Auth, Config, Csrf, Db, I18n, Session};
-use Orba\Http\{AccountController, Router, UserController, View};
+use Orba\Http\{AccountController, CatalogController, Router, UserController, View};
 use Orba\Infra\{MailProbe, Migrator, ProcuraImporter};
 
 $root = dirname(__DIR__);
@@ -64,6 +64,9 @@ $r->post('/users/{id}', static fn(array $p) => UserController::update($p));
 $r->post('/users/{id}/reset', static fn(array $p) => UserController::reset($p));
 $r->post('/users/{id}/deactivate', static fn(array $p) => UserController::setActive($p, false));
 $r->post('/users/{id}/activate', static fn(array $p) => UserController::setActive($p, true));
+$r->get('/catalog/quick', static fn() => CatalogController::quick());
+$r->get('/catalog/search', static fn() => CatalogController::search());
+$r->get('/media/product/{id}', static fn(array $p) => CatalogController::thumb($p));
 $r->get('/account', static fn() => AccountController::show());
 $r->post('/account', static fn() => AccountController::save());
 $r->get('/account/password', static fn() => AccountController::passwordForm());

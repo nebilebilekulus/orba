@@ -1,0 +1,48 @@
+<?php
+declare(strict_types=1);
+namespace Orba\Http;
+
+use Orba\Core\{Auth, Db, I18n};
+use Orba\Infra\{ProductSearch, ProductThumbs};
+
+/** Quick product search (R-04) and product thumbnails. Read-only on the catalogue (R-18). */
+final class CatalogController
+{
+    private static function storage(): string { return dirname(__DIR__, 2) . '/storage'; }
+
+    /** GET /catalog/quick: the page with the search box. */
+    public static function quick(): void
+    {
+        if (!Auth::user()) { View::redirect('/login'); }
+        View::render('catalog/quick', ['active' => 'quick']);
+    }
+
+    /** GET /catalog/search?q=: JSON, at most 8 results. */
+    public static function search(): void
+    {
+        $u = Auth::user();
+        if (!$u) { http_response_code(401); header('Content-Type: application/json'); echo '{"error":"auth"}'; return; }
+        $q = mb_substr((string)($_GET['q'] ?? ''), 0, 100, 'UTF-8');
+        $rows = (new ProductSearch(Db::pdo()))->search($u['organization_id'], $q, I18n::locale(), 8);
+        $out = array_map(static fn(array $r): array => [
+            'id' => $r['id'], 'name' => $r['name'], 'source' => $r['translated'] ? $r['source'] : '', 'unit' => $r['unit'],
+            'thumb' => $r['has_image'] ? '/media/product/' . rawurlencode($r['id']) : null,
+        ], $rows);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode(['q' => $q, 'results' => $out], JSON_UNESCAPED_UNICODE);
+    }
+
+    /** GET /media/product/{id}: small picture; sign-in required, tenant-scoped. */
+    public static function thumb(array $params): void
+    {
+        $u = Auth::user();
+        if (!$u) { http_response_code(401); return; }
+        $file = (new ProductThumbs(Db::pdo(), self::storage()))->resolve($u['organization_id'], (string)($params['id'] ?? ''));
+        if ($file === null) { http_response_code(404); return; }
+        header('Content-Type: ' . $file['mime']);
+        header('Cache-Control: private, max-age=86400');
+        header('Content-Length: ' . filesize($file['path']));
+        readfile($file['path']);
+    }
+}

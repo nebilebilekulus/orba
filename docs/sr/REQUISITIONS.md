@@ -1,6 +1,6 @@
 # Trebovanja: od potrebe do prijema
 
-[English](../en/REQUISITIONS.md) · Status: **PREDLOŽENO (specifikacija). Ništa od ovoga nije implementirano, testirano ni provereno u produkciji.** Odluke Nebe iz 11. 12. 2026. su ugrađene; tačke označene „otvoreno“ čekaju njegov odgovor.
+[English](../en/REQUISITIONS.md) · Status: **PREDLOŽENO (specifikacija). Implementirano i testirano (probna baza + HTTP) je samo R-04 (pretraga i sličice, bez R-05 filtera); sve ostalo je samo predlog. Ništa nije provereno u produkciji.** Odluke Nebe iz 11. 12. 2026. su ugrađene; tačke označene „otvoreno“ čekaju njegov odgovor.
 
 Cilj: najkraći put od „nestaje“ do „stiglo“, bez gubitka sledljivosti. Pojednostavljuje se tok i ekrani, ne temeljna šema: PROCURA tabele ostaju i žive podaci važe bez izmene.
 
