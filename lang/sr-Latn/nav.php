@@ -10,5 +10,9 @@ return [
     'nav.quick' => 'Brza pretraga',
     'nav.catalog' => 'Katalog',
     'nav.roles' => 'Uloge',
+    'nav.needs' => 'Potrebe',
+    'nav.orders' => 'Poručivanje',
+    'nav.receiving' => 'Prijem robe',
+    'nav.settings' => 'Podešavanja',
     'nav.logout' => 'Odjava',
 ];

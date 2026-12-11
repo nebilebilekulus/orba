@@ -35,3 +35,7 @@ html[lang=ne] body{font-size:17px;line-height:1.7}html[lang=ne] label,html[lang=
 .quick-results{list-style:none;margin:8px 0 0;padding:0}.quick-results li{display:flex;gap:12px;align-items:center;min-height:56px;padding:6px 4px;border-top:1px solid #f0f1f4;cursor:pointer}
 .quick-results li:focus,.quick-results li:hover{background:#f5f7fb}.quick-pic{flex:0 0 40px;width:40px;height:40px;border-radius:6px;background:#eef0f4;overflow:hidden;display:block}.quick-pic img{display:block;width:40px;height:40px;object-fit:contain;background:#fff}
 .quick-txt{display:flex;flex-direction:column}.quick-txt small{color:var(--muted)}.quick-empty{color:var(--muted);cursor:default}
+.badge{display:inline-block;min-width:1.4em;padding:0 .4em;border-radius:1em;background:var(--accent);color:#fff;font-size:.75rem;text-align:center}
+.basket{list-style:none;padding:0;margin:0 0 1rem}.basket-line{display:flex;gap:.6rem;align-items:center;padding:.4rem 0;border-bottom:1px solid #eee}.basket-line strong{flex:1}
+.quick-pic{display:inline-block;width:40px;height:40px;border-radius:6px;background:#eee;overflow:hidden}.quick-pic img{display:block;width:40px;height:40px;object-fit:cover}
+form.inline{display:inline-flex;gap:.4rem;align-items:center;margin:.2rem 0}.order-group h2 small{font-weight:400}.check{display:block;margin:.5rem 0}

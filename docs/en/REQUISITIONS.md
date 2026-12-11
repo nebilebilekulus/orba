@@ -1,6 +1,6 @@
 # Requisitions: from need to receipt
 
-[Srpski](../sr/REQUISITIONS.md) · Status: **PROPOSED (specification). Only R-04 (search and thumbnails, without the R-05 filter) is implemented and tested (scratch database + HTTP); everything else is only a proposal. Nothing is verified in production.** Neba's decisions of 11 Dec 2026 are built in; points marked "open" wait for his answer.
+[Srpski](../sr/REQUISITIONS.md) · Status: **IMPLEMENTED and tested on a scratch database (service tests, HTTP smoke): R-01, R-02, R-04, R-06, R-07, R-08, R-11, R-12, R-13, R-17, R-18, and the parts of R-10 (receiving, "arrived as written", deviation note, partial, close the rest) and R-14 (cancel while requested / awaiting approval, add quantity) that do not need photos. PROPOSED only (not built): R-03 standard quantities, R-05 role-based catalogue, R-09 approvals, the photo and the resale confirmation in R-10, cancelling after ordering (R-14), R-15 notifications, R-16 metrics, receipt amount and photo for pickup (R-19; only the supplier flag `fulfilment_mode` exists). Nothing is verified in production.** Neba's decisions of 11 Dec 2026 are built in; points marked "open" wait for his answer.
 
 Goal: the shortest path from "running out" to "arrived", without losing traceability. The flow and screens are simplified, not the base schema: the PROCURA tables stay and live data remains valid unchanged.
 

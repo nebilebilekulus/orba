@@ -20,7 +20,8 @@ ORBA numbering starts at 0001 (baseline). `schema_migrations` is owned by the Mi
 | 0003 | `notification_prefs`, `user_channels`, `mail_queue` — **implemented**
 | 0004 | `translations` (translated names of products, categories, units; docs/en/I18N.md) — **implemented**
 | 0005 | Starter roles `waiter`, `desk`, `hygienist` per organisation, with the permissions of `employee`; assigned to nobody — **implemented**
-| 0006 (planned) | Supplier identity: unique PIB per organization where set; `supplier_merges` (old id → kept id, who, when)
+| 0006 | Needs core: `requisition_items.requested_quantity` becomes nullable (simple entry); `suppliers.fulfilment_mode` (`delivery` default / `pickup`); table `requisition_modes` (entry mode per organisation / location / role); index on `requisition_items (organization_id, status)` — **implemented, tested on a scratch database, not applied in production**
+| 0007 (planned) | Supplier identity: unique PIB per organization where set; `supplier_merges` (old id → kept id, who, when)
 
 No existing column is dropped or renamed. A merge never deletes the old supplier row: it is deactivated and re-pointed with history.
 

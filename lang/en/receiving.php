@@ -1,0 +1,23 @@
+<?php
+return [
+    'receiving.title' => 'Goods receipt',
+    'receiving.empty' => 'No ordered shipments are waiting.',
+    'receiving.location' => 'Receiving location',
+    'receiving.number' => 'Delivery note number',
+    'receiving.ordered' => 'Ordered',
+    'receiving.got' => 'Received so far',
+    'receiving.arrived' => 'Arrived',
+    'receiving.note' => 'Note',
+    'receiving.hint' => 'An empty field means the remaining quantity arrived. A note is required only for deviations.',
+    'receiving.close_remainder' => 'The rest will not arrive (close)',
+    'receiving.as_written' => 'Arrived as written',
+    'receiving.save_changes' => 'Save with changes',
+    'receiving.done_closed' => 'Receipt recorded, the shipment is closed.',
+    'receiving.done_partial' => 'Receipt recorded, part of the goods is still due.',
+    'receiving.error_location' => 'Choose a location you are allowed to use.',
+    'receiving.error_not_found' => 'Shipment not found.',
+    'receiving.error_state' => 'The shipment has already been received.',
+    'receiving.error_quantity' => 'Enter a valid quantity.',
+    'receiving.error_note' => 'Enter a note for deviations.',
+    'receiving.error_empty' => 'Nothing was entered as received. If the rest will not arrive, tick close.',
+];
