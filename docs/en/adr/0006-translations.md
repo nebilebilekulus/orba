@@ -1,0 +1,2 @@
+# ADR-0006 Translated catalog data
+Status: proposed. One generic `translations` table (entity type, id, locale, name, status) instead of one column per language: a new language needs no migration, the Serbian source columns stay untouched (the live data is Serbian and must not be endangered), and lookups fall back to Serbian. Chosen over a `product_translations`-only table because categories and units must be readable by the same workers. Names start as `draft`; approval is a human act. Details: `docs/en/I18N.md`.
