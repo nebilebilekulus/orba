@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 use Orba\Core\{Auth, Config, Csrf, Db, I18n, Session};
-use Orba\Http\{AccountController, CatalogController, NeedController, NeedSettingsController, OrderController, ReceivingController, RoleController, Router, UserController, View};
+use Orba\Http\{AccountController, CatalogController, NeedController, NeedSettingsController, OrderController, ReceivingController, RoleController, Router, SupplierController, UserController, View};
 use Orba\Infra\{MailProbe, Migrator, ProcuraImporter};
 
 $root = dirname(__DIR__);
@@ -82,6 +82,11 @@ $r->get('/receiving', static fn() => ReceivingController::index());
 $r->post('/receiving/{id}', static fn(array $p) => ReceivingController::receive($p));
 $r->get('/settings/needs', static fn() => NeedSettingsController::show());
 $r->post('/settings/needs', static fn() => NeedSettingsController::save());
+$r->get('/suppliers', static fn() => SupplierController::index());
+$r->post('/suppliers/merge', static fn() => SupplierController::merge());
+$r->post('/suppliers/apply-confirmed', static fn() => SupplierController::applyConfirmed());
+$r->get('/suppliers/{id}', static fn(array $p) => SupplierController::edit($p));
+$r->post('/suppliers/{id}', static fn(array $p) => SupplierController::update($p));
 $r->get('/catalog/quick', static fn() => CatalogController::quick());
 $r->get('/catalog/search', static fn() => CatalogController::search());
 $r->get('/media/product/{id}', static fn(array $p) => CatalogController::thumb($p));

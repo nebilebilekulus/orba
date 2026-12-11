@@ -14,5 +14,6 @@ return [
     'nav.orders' => 'Ordering',
     'nav.receiving' => 'Receiving',
     'nav.settings' => 'Settings',
+    'nav.suppliers' => 'Suppliers',
     'nav.logout' => 'Sign out',
 ];

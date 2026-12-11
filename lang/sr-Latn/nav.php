@@ -14,5 +14,6 @@ return [
     'nav.orders' => 'Poručivanje',
     'nav.receiving' => 'Prijem robe',
     'nav.settings' => 'Podešavanja',
+    'nav.suppliers' => 'Dobavljači',
     'nav.logout' => 'Odjava',
 ];
