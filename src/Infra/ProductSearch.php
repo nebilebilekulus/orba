@@ -34,10 +34,11 @@ final class ProductSearch
     }
 
     /**
-     * @param ?list<string> $categoryIds restrict to these categories (R-05, later); null = whole catalogue
+     * @param ?list<string> $categoryIds restrict to these categories; null = whole catalogue
+     * @param ?list<string> $productIds restrict to these products (R-05, role catalogue); null = no restriction
      * @return list<array{id:string,name:string,source:string,translated:bool,category_id:?string,unit:string,has_image:bool}>
      */
-    public function search(string $orgId, string $query, string $locale, int $limit = 8, ?array $categoryIds = null): array
+    public function search(string $orgId, string $query, string $locale, int $limit = 8, ?array $categoryIds = null, ?array $productIds = null): array
     {
         $q = self::normalize($query);
         $qWords = self::words($q);
@@ -50,6 +51,7 @@ final class ProductSearch
         $products = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $p) {
             if ($categoryIds !== null && !in_array($p['category_id'], $categoryIds, true)) { continue; }
+            if ($productIds !== null && !in_array($p['id'], $productIds, true)) { continue; }
             $products[$p['id']] = $p;
         }
         if ($products === []) { return []; }

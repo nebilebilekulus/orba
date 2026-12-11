@@ -19,6 +19,7 @@ $limited = false;
 <?php endforeach; ?></fieldset>
 <?php endforeach; ?>
 <?php if ($limited): ?><p class="muted"><?= e(t('roles.note_limited')) ?></p><?php endif; ?>
+<?php if (!$isNew): ?><p><a href="/roles/<?= e($row['id']) ?>/catalog"><?= e(t('roles.catalog_link')) ?></a></p><?php endif; ?>
 <?php if (!$isNew && $row['is_system']): ?><p class="muted"><?= e(t('roles.note_system')) ?></p><?php endif; ?>
 <button class="btn" type="submit"><?= e(t($isNew ? 'roles.create' : 'roles.save')) ?></button>
 </form>

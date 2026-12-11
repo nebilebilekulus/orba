@@ -23,10 +23,13 @@ An administrator creates roles and chooses their permissions; roles are then ass
 | RL-09 | The role list shows the type (system/custom), the number of active users and the number of permissions. |
 | RL-10 | Roles belong to an organisation; another organisation's role is neither visible nor editable (404). A permission is shown in the user's language (`perm.*`), and the database description is shown when there is no translation. |
 
+| RL-11 | Catalogue by role (R-05, migration 0008): on *Roles → Role catalogue* a role can be marked **restricted** and linked to chosen products (grouped by product group, with a "whole group" tick). A user is restricted only if they hold at least one role and **all** their roles are restricted; then they see the union of the products linked to those roles. Any unrestricted role (or no role, or Super Admin) means the whole catalogue. A restricted role with no products sees nothing (the screen warns). |
+| RL-12 | The restriction applies to quick search, to the server-side check when a need is sent (a hand-made request for another product is refused) and to the list *Needs*. It does not change the catalogue and does not apply to *Ordering* and *Receiving*, which are done by buyers and receivers. |
+| RL-13 | Changing the mark or the links writes `audit_logs` (`role.catalog`: restricted yes/no and number of products before and after). |
+
 ## Starter roles (migration 0005)
 The migration creates three roles per organisation: `waiter` ("Konobar"), `desk` ("Desk") and `hygienist` ("Higijeničar"). They start with the permissions of `employee`, are not system roles and are **assigned to nobody**; users keep their current role until an administrator changes it. The migration does not touch existing data: a role with the same code stays as it is, and a role that already has permissions keeps them. Further roles (e.g. `management`) are created by the administrator on the *Roles* page.
 
 ## Open
 - Deactivating roles (without deleting) and a reason why a role was retired.
-- The "restricted role" mark and the product–role link (catalogue visibility) come with requisitions (R-05).
 - Nepali translation of permission names: admin screens stay in English when Nepali is chosen.

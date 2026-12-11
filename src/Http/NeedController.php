@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Orba\Http;
 
 use Orba\Core\{Auth, Csrf, Db, Session};
-use Orba\Infra\{LocationAccess, Needs, UserInputException};
+use Orba\Infra\{CatalogScope, LocationAccess, Needs, UserInputException};
 
 /** /needs: create (basket with quick search), my needs, cancel, add quantity (docs/en/REQUISITIONS.md R-01..R-04, R-14). */
 final class NeedController
@@ -21,6 +21,12 @@ final class NeedController
     {
         $ids = array_column($locations, 'id');
         return in_array($asked, $ids, true) ? $asked : ($ids[0] ?? null);
+    }
+
+    /** R-05: products this member may see; null = whole catalogue (Super Admin and unrestricted roles). */
+    private static function scope(\PDO $pdo, array $u): ?array
+    {
+        return Auth::isSuperAdmin() ? null : (new CatalogScope($pdo))->productIds($u['organization_id'], $u['membership_id']);
     }
 
     public static function create(): void
@@ -41,7 +47,7 @@ final class NeedController
         $mode = $n->modeFor($org, $u['membership_id'], $loc);
         $lines = [];
         foreach ((array)($_POST['lines'] ?? []) as $l) { if (is_array($l)) { $lines[] = ['product_id' => (string)($l['product_id'] ?? ''), 'quantity' => $l['quantity'] ?? null, 'note' => $l['note'] ?? null]; } }
-        try { $r = $n->create($org, $u['membership_id'], $loc, $lines, $mode === 'quantity', array_column($locs, 'id')); }
+        try { $r = $n->create($org, $u['membership_id'], $loc, $lines, $mode === 'quantity', array_column($locs, 'id'), $_SERVER['REMOTE_ADDR'] ?? '', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''), self::scope($pdo, $u)); }
         catch (UserInputException $e) {
             http_response_code(422);
             View::render('needs/new', ['locations' => $locs, 'location' => self::pickLocation($locs, $loc), 'mode' => $mode, 'errors' => $e->keys, 'active' => 'needs']);
@@ -63,7 +69,8 @@ final class NeedController
         $u = self::guard('requisition.view_own');
         $pdo = Db::pdo(); $n = new Needs($pdo); $org = $u['organization_id'];
         $scopeLoc = ($_GET['scope'] ?? '') === 'location' && Auth::can('requisition.view_location');
-        $rows = $scopeLoc ? $n->list($org, LocationAccess::ids($pdo, $org, $u['membership_id']), null) : $n->list($org, null, $u['membership_id']);
+        $vis = self::scope($pdo, $u);
+        $rows = $scopeLoc ? $n->list($org, LocationAccess::ids($pdo, $org, $u['membership_id']), null, 60, $vis) : $n->list($org, null, $u['membership_id'], 60, $vis);
         View::render('needs/index', ['rows' => $rows, 'scopeLoc' => $scopeLoc, 'canLoc' => Auth::can('requisition.view_location'), 'me' => $u['membership_id'], 'canManage' => Auth::can('requisition.manage_location'),
             'done' => Session::flash('done'), 'warn' => Session::flash('warn'), 'error' => Session::flash('error'), 'active' => 'needs']);
     }

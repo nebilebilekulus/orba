@@ -36,3 +36,6 @@ Otpremiti izmenjene fajlove, pa kao Super Admin → rezervna kopija → *Primeni
 
 ## Ažuriranje 8: proba prelaska (bez migracije)
 Otpremiti izmenjene fajlove. Kao Super Admin: izvesti svež dump iz PROCURE (phpMyAdmin → Export, SQL, sa nazivima kolona), otpremiti ga u `storage/import/`, pa meni *Poređenje sa PROCUROM* → izabrati fajl → *Uporedi*. Ekran samo čita: dump učita u privremene kopije tabela i pokaže šta je novo, izmenjeno ili postoji samo u ORBI. Može se ponavljati koliko god treba.
+
+## Ažuriranje 9: katalog po ulozi (traži migraciju 0008)
+Otpremi izmenjene fajlove, zatim kao Super Admin → backup → *Primeni migracije* (0008 dodaje `roles.restricts_catalog` i tabelu `product_roles`; sve uloge ostaju neograničene). Novo: *Uloge → Katalog uloge* po ulozi: štikliraj „Ograniči ovu ulogu“ i proizvode koje sme da vidi (za higijeničara, higijenske proizvode). Ništa se ne menja ni za koga dok uloga nije označena kao ograničena *i* dodeljena. Probaj sa korisnikom koji ima samo tu ulogu.

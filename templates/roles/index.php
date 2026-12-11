@@ -7,5 +7,5 @@
 <?php foreach ($roles as $r): ?>
 <tr><td><a href="/roles/<?= e($r['id']) ?>"><strong><?= e($r['name']) ?></strong></a></td><td><code><?= e($r['code']) ?></code></td>
 <td><?= e(t($r['is_system'] ? 'roles.type_system' : 'roles.type_own')) ?></td><td><?= (int)$r['members'] ?></td><td><?= (int)$r['perms'] ?></td>
-<td><a href="/roles/new?copy=<?= e($r['id']) ?>"><?= e(t('roles.copy')) ?></a></td></tr>
+<td><a href="/roles/<?= e($r['id']) ?>/catalog"><?= e(t($r['restricted'] ? 'roles.catalog_restricted' : 'roles.catalog_link')) ?></a> · <a href="/roles/new?copy=<?= e($r['id']) ?>"><?= e(t('roles.copy')) ?></a></td></tr>
 <?php endforeach; ?></tbody></table></div></div>
