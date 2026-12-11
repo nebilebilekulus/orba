@@ -33,3 +33,6 @@ Otpremiti izmenjene fajlove, pa kao Super Admin → *Sistem* → rezervna kopija
 
 ## Ažuriranje 7: dobavljači i spajanje duplikata (traži migraciju 0007)
 Otpremiti izmenjene fajlove, pa kao Super Admin → rezervna kopija → *Primeni migracije* (0007 dodaje tabelu `supplier_merges`). Nova stavka menija *Dobavljači* (ko ima `supplier.manage`): izmena naziva, PIB-a i načina nabavke (dostava / preuzimanje), spajanje dva dobavljača i dugme *Primeni potvrđena spajanja* (7 parova potvrđenih 11. 12. 2026; bezbedno je pritisnuti dvaput). Spojeni dobavljač se deaktivira, ne briše; njegove veze sa proizvodima, narudžbine i potrebe prelaze na zadržanog; istorija uvoza se ne dira.
+
+## Ažuriranje 8: proba prelaska (bez migracije)
+Otpremiti izmenjene fajlove. Kao Super Admin: izvesti svež dump iz PROCURE (phpMyAdmin → Export, SQL, sa nazivima kolona), otpremiti ga u `storage/import/`, pa meni *Poređenje sa PROCUROM* → izabrati fajl → *Uporedi*. Ekran samo čita: dump učita u privremene kopije tabela i pokaže šta je novo, izmenjeno ili postoji samo u ORBI. Može se ponavljati koliko god treba.

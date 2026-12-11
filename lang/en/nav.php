@@ -15,5 +15,6 @@ return [
     'nav.receiving' => 'Receiving',
     'nav.settings' => 'Settings',
     'nav.suppliers' => 'Suppliers',
+    'nav.compare' => 'Compare with PROCURA',
     'nav.logout' => 'Sign out',
 ];
