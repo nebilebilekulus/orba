@@ -33,3 +33,6 @@ Upload the changed files, then as Super Admin → *System* → backup → *Apply
 
 ## Update 7: suppliers and merging duplicates (needs migration 0007)
 Upload the changed files, then as Super Admin → backup → *Apply migrations* (0007 adds the table `supplier_merges`). New menu item *Suppliers* (holders of `supplier.manage`): edit name, PIB and fulfilment (delivery / pickup), merge two suppliers, and the button *Apply confirmed merges* (the 7 pairs confirmed on 11 Dec 2026; safe to press twice). A merged supplier is deactivated, not deleted; its product links, orders and needs move to the kept one; import history rows are untouched.
+
+## Update 8: cut-over rehearsal (no migration)
+Upload the changed files. As Super Admin: export a fresh dump from PROCURA (phpMyAdmin → Export, SQL, with column names), upload it to `storage/import/`, then menu *Compare with PROCURA* → choose the file → *Compare*. The screen only reads: it loads the dump into temporary copies and shows what is new, changed, or only in ORBA. It can be repeated as often as needed.

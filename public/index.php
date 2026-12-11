@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 use Orba\Core\{Auth, Config, Csrf, Db, I18n, Session};
 use Orba\Http\{AccountController, CatalogController, NeedController, NeedSettingsController, OrderController, ReceivingController, RoleController, Router, SupplierController, UserController, View};
-use Orba\Infra\{MailProbe, Migrator, ProcuraImporter};
+use Orba\Infra\{MailProbe, Migrator, ProcuraCompare, ProcuraImporter};
 
 $root = dirname(__DIR__);
 spl_autoload_register(static function (string $class) use ($root): void {
@@ -139,6 +139,14 @@ $r->get('/system/import', static function () use ($requireLogin, $dumps, $pickDu
         try { $report = (new ProcuraImporter(Db::pdo()))->dryRun($file); } catch (Throwable $e) { $error = $e->getMessage(); }
     }
     View::render('system/import', ['files' => $dumps(), 'selected' => $file ? basename($file) : null, 'report' => $report, 'error' => $error ?? Session::flash('error'), 'done' => Session::flash('done'), 'active' => 'system']);
+});
+$r->get('/system/compare', static function () use ($dumps, $pickDump, $requireSystem): void {
+    $requireSystem();
+    $report = null; $error = null; $file = $pickDump();
+    if ($file !== null) {
+        try { $report = (new ProcuraCompare(Db::pdo()))->compare($file); } catch (Throwable $e) { $error = $e->getMessage(); }
+    }
+    View::render('system/compare', ['files' => $dumps(), 'selected' => $file ? basename($file) : null, 'report' => $report, 'error' => $error, 'active' => 'system']);
 });
 $r->post('/system/import', static function () use ($requireLogin, $requirePost, $pickDump, $requireSystem): void {
     $requireSystem(); $requirePost();
