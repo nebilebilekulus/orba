@@ -27,6 +27,8 @@ $x("INSERT INTO requisitions (id,organization_id,location_id,request_number,requ
 $x("INSERT INTO requisition_items (id,organization_id,requisition_id,product_id,requested_quantity,unit_id,selected_supplier_id,status,created_at,updated_at) VALUES ('i1','o1','r1','p1',2,'u1','sb','requested',NOW(),NOW()),('i2','o1','r1','p2',1,'u1',NULL,'requested',NOW(),NOW())");
 $x("INSERT INTO purchase_orders (id,organization_id,supplier_id,order_number,status,ordered_at,currency,created_by_membership_id,created_at,updated_at) VALUES ('po1','o1','sb','PO-1','ordered',NOW(),'RSD','mA',NOW(),NOW())");
 
+$x("INSERT INTO roles (id,organization_id,code,name,is_system,created_at) VALUES ('rP','o1','employee','Zaposleni',1,NOW())");
+$x("INSERT INTO membership_roles (organization_id,membership_id,role_id) VALUES ('o1','mA','rP')");
 // a "PROCURA dump" produced from the current content, in phpMyAdmin style (column list, quoted strings)
 function dumpTable(PDO $pdo, string $t): string {
     $rows = $pdo->query("SELECT * FROM `$t`")->fetchAll(PDO::FETCH_ASSOC);
@@ -35,7 +37,7 @@ function dumpTable(PDO $pdo, string $t): string {
     $vals = array_map(fn($r) => '(' . implode(', ', array_map(fn($v) => $v === null ? 'NULL' : $pdo->quote((string)$v), $r)) . ')', $rows);
     return "INSERT INTO `$t` ($cols) VALUES\n" . implode(",\n", $vals) . ";\n";
 }
-$tables = ['organizations', 'users', 'memberships', 'locations', 'products', 'suppliers', 'product_suppliers', 'requisitions', 'requisition_items', 'purchase_orders', 'schema_migrations'];
+$tables = ['organizations', 'users', 'memberships', 'roles', 'membership_roles', 'locations', 'products', 'suppliers', 'product_suppliers', 'requisitions', 'requisition_items', 'purchase_orders', 'schema_migrations'];
 $dump = ''; foreach ($tables as $t) { $dump .= dumpTable($pdo, $t); }
 $path = sys_get_temp_dir() . '/orba_cmp_dump.sql'; file_put_contents($path, $dump);
 $counts = fn() => array_map(fn($t) => (int)$pdo->query("SELECT COUNT(*) FROM `$t`")->fetchColumn(), array_combine($tables, $tables));
@@ -60,6 +62,8 @@ file_put_contents($path, $dump2);
 // life goes on in ORBA: an own test need, a merge of sb into sa
 $x("INSERT INTO requisition_items (id,organization_id,requisition_id,product_id,requested_quantity,unit_id,status,created_at,updated_at) VALUES ('t1','o1','r1','p2',1,'u1','requested',NOW(),NOW())");
 (new SupplierAdmin($pdo))->merge('o1', null, 'sa', 'sb');
+$x("INSERT INTO roles (id,organization_id,code,name,is_system,created_at) VALUES ('rX','o1','waiter','Konobar',0,NOW())");
+$x("INSERT INTO membership_roles (organization_id,membership_id,role_id) VALUES ('o1','mA','rX')");
 $before = $counts();
 $r = $c->compare($path);
 $t = $r['tables'];
@@ -69,6 +73,9 @@ check('notes: new user, none missing', $note($r, 'new_users') === 1 && $note($r,
 check('notes: merged supplier still referenced by the dump (need, order, link)', $note($r, 'suppliers_merged_in_orba') === 1 && $note($r, 'refs_merged_requisition_items') === 1 && $note($r, 'refs_merged_purchase_orders') === 1 && $note($r, 'refs_merged_product_suppliers') === 1);
 check('notes: ORBA-only rows in day-to-day tables are reported', $note($r, 'only_orba_requisition_items') === 1 && $note($r, 'only_orba_purchase_orders') === 0);
 check('suppliers: the merged one differs (deactivated) in ORBA', $t['suppliers']['changed'] >= 1);
+check('changed columns are named with counts, and the newer side is counted', ($t['requisition_items']['columns']['status'] ?? 0) === 1 && isset($t['suppliers']['columns']['is_active']) && ($t['suppliers']['newer']['orba'] + $t['suppliers']['newer']['procura']) <= $t['suppliers']['changed']);
+check('no values leak into the report (only column names)', !str_contains(json_encode($r), 'a@x.rs') && !str_contains(json_encode($r), 'password'));
+check('role differences name the person and the side (no e-mail)', count($r['role_differences']) === 1 && $r['role_differences'][0]['side'] === 'orba' && $r['role_differences'][0]['role'] === 'Konobar' && str_starts_with($r['role_differences'][0]['person'], 'Ana'));
 check('second run changed nothing either', $counts() === $before);
 
 file_put_contents($path, "INSERT INTO `no_such_table` (`id`) VALUES ('x');\n");

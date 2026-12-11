@@ -34,4 +34,9 @@ return [
     'compare.note_only_orba_deliveries' => 'Receipts only in ORBA (replaced at the cut-over)',
     'compare.note_only_orba_delivery_items' => 'Receipt lines only in ORBA',
     'compare.note_only_orba_delivery_allocations' => 'Receipt allocations only in ORBA',
+    'compare.differs' => 'Differences (column×rows)',
+    'compare.newer' => 'newer in PROCURA: {p}, newer in ORBA: {o}',
+    'compare.roles_title' => 'Roles that differ',
+    'compare.side_procura' => 'only in PROCURA',
+    'compare.side_orba' => 'only in ORBA',
 ];

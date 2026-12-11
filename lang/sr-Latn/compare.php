@@ -34,4 +34,9 @@ return [
     'compare.note_only_orba_deliveries' => 'Prijemi samo u ORBI (zamenjuju se pri prelasku)',
     'compare.note_only_orba_delivery_items' => 'Stavke prijema samo u ORBI',
     'compare.note_only_orba_delivery_allocations' => 'Raspodele prijema samo u ORBI',
+    'compare.differs' => 'Razlike (kolona×redova)',
+    'compare.newer' => 'novije u PROCURI: {p}, novije u ORBI: {o}',
+    'compare.roles_title' => 'Uloge koje se razlikuju',
+    'compare.side_procura' => 'samo u PROCURI',
+    'compare.side_orba' => 'samo u ORBI',
 ];

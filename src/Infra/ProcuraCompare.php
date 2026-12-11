@@ -48,6 +48,7 @@ final class ProcuraCompare
             }
             ksort($report['tables']);
             $report['notes'] = $this->notes($loaded);
+            $report['role_differences'] = isset($loaded['membership_roles'], $loaded['memberships'], $loaded['users']) ? $this->roleDifferences($loaded['membership_roles']) : [];
         } finally {
             foreach ($loaded as $tmp) { $this->pdo->exec("DROP TEMPORARY TABLE IF EXISTS `$tmp`"); }
         }
@@ -63,7 +64,7 @@ final class ProcuraCompare
         return $st->fetchAll(PDO::FETCH_COLUMN);
     }
 
-    /** @return array{source:int,orba:int,same:int,changed:int,new:int,only_orba:int} */
+    /** @return array{source:int,orba:int,same:int,changed:int,new:int,only_orba:int,columns:array<string,int>,newer:array{procura:int,orba:int}} */
     private function tableStats(string $table, string $tmp, ?array $cols): array
     {
         $pk = $this->pk($table);
@@ -71,12 +72,25 @@ final class ProcuraCompare
         $cmp = array_values(array_intersect($cols ?? $real, $real));
         $source = (int)$this->pdo->query("SELECT COUNT(*) FROM `$tmp`")->fetchColumn();
         $orba = (int)$this->pdo->query("SELECT COUNT(*) FROM `$table`")->fetchColumn();
-        if ($pk === []) { return ['source' => $source, 'orba' => $orba, 'same' => 0, 'changed' => 0, 'new' => 0, 'only_orba' => 0]; }
+        $none = ['columns' => [], 'newer' => ['procura' => 0, 'orba' => 0]];
+        if ($pk === []) { return ['source' => $source, 'orba' => $orba, 'same' => 0, 'changed' => 0, 'new' => 0, 'only_orba' => 0] + $none; }
         $on = implode(' AND ', array_map(static fn($c) => "s.`$c` = o.`$c`", $pk));
         $eq = implode(' AND ', array_map(static fn($c) => "s.`$c` <=> o.`$c`", $cmp));
         $both = (int)$this->pdo->query("SELECT COUNT(*) FROM `$tmp` s JOIN `$table` o ON $on")->fetchColumn();
         $same = (int)$this->pdo->query("SELECT COUNT(*) FROM `$tmp` s JOIN `$table` o ON $on WHERE $eq")->fetchColumn();
-        return ['source' => $source, 'orba' => $orba, 'same' => $same, 'changed' => $both - $same, 'new' => $source - $both, 'only_orba' => $orba - $both];
+        $out = ['source' => $source, 'orba' => $orba, 'same' => $same, 'changed' => $both - $same, 'new' => $source - $both, 'only_orba' => $orba - $both] + $none;
+        if ($out['changed'] > 0) {
+            // which columns differ (names and counts only, never values) and which side was changed last
+            foreach (array_diff($cmp, $pk) as $c) {
+                $n = (int)$this->pdo->query("SELECT COUNT(*) FROM `$tmp` s JOIN `$table` o ON $on WHERE NOT (s.`$c` <=> o.`$c`)")->fetchColumn();
+                if ($n > 0) { $out['columns'][$c] = $n; }
+            }
+            if (in_array('updated_at', $cmp, true)) {
+                $out['newer']['procura'] = (int)$this->pdo->query("SELECT COUNT(*) FROM `$tmp` s JOIN `$table` o ON $on WHERE NOT ($eq) AND s.updated_at > o.updated_at")->fetchColumn();
+                $out['newer']['orba'] = (int)$this->pdo->query("SELECT COUNT(*) FROM `$tmp` s JOIN `$table` o ON $on WHERE NOT ($eq) AND o.updated_at > s.updated_at")->fetchColumn();
+            }
+        }
+        return $out;
     }
 
     /** @param array<string,string> $t table => temporary copy @return list<array{key:string,count:int}> */
@@ -122,5 +136,26 @@ final class ProcuraCompare
             }
         }
         return $n;
+    }
+
+    /**
+     * Role assignments that differ between the dump and ORBA: "who has which role only in PROCURA / only in ORBA" (names, no e-mails).
+     * @return list<array{side:string,person:string,role:string}>
+     */
+    private function roleDifferences(string $tmp): array
+    {
+        $out = [];
+        $q = "SELECT 'procura' AS side, u.full_name AS person, COALESCE(r.name, s.role_id) AS role FROM `$tmp` s
+                LEFT JOIN membership_roles o ON o.membership_id = s.membership_id AND o.role_id = s.role_id AND o.organization_id = s.organization_id
+                LEFT JOIN memberships m ON m.id = s.membership_id LEFT JOIN users u ON u.id = m.user_id LEFT JOIN roles r ON r.id = s.role_id
+               WHERE o.role_id IS NULL
+              UNION ALL
+              SELECT 'orba', u.full_name, COALESCE(r.name, o.role_id) FROM membership_roles o
+                LEFT JOIN `$tmp` s ON o.membership_id = s.membership_id AND o.role_id = s.role_id AND o.organization_id = s.organization_id
+                LEFT JOIN memberships m ON m.id = o.membership_id LEFT JOIN users u ON u.id = m.user_id LEFT JOIN roles r ON r.id = o.role_id
+               WHERE s.role_id IS NULL
+               ORDER BY 2, 1";
+        foreach ($this->pdo->query($q)->fetchAll(PDO::FETCH_ASSOC) as $r) { $out[] = ['side' => $r['side'], 'person' => (string)$r['person'], 'role' => (string)$r['role']]; }
+        return $out;
     }
 }
