@@ -1,0 +1,23 @@
+<?php
+return [
+    'receiving.title' => 'Prijem robe',
+    'receiving.empty' => 'Nema poručenih pošiljki na čekanju.',
+    'receiving.location' => 'Lokacija prijema',
+    'receiving.number' => 'Broj otpremnice',
+    'receiving.ordered' => 'Poručeno',
+    'receiving.got' => 'Do sada primljeno',
+    'receiving.arrived' => 'Stiglo',
+    'receiving.note' => 'Napomena',
+    'receiving.hint' => 'Prazno polje znači da je stiglo koliko je preostalo. Napomena je obavezna samo kod odstupanja.',
+    'receiving.close_remainder' => 'Ostatak neće stići (zatvori)',
+    'receiving.as_written' => 'Stiglo kako piše',
+    'receiving.save_changes' => 'Sačuvaj sa izmenama',
+    'receiving.done_closed' => 'Prijem je upisan, pošiljka je zatvorena.',
+    'receiving.done_partial' => 'Prijem je upisan, deo robe još stiže.',
+    'receiving.error_location' => 'Izaberite lokaciju koju imate pravo da koristite.',
+    'receiving.error_not_found' => 'Pošiljka nije pronađena.',
+    'receiving.error_state' => 'Pošiljka je već primljena.',
+    'receiving.error_quantity' => 'Unesite ispravnu količinu.',
+    'receiving.error_note' => 'Kod odstupanja upišite napomenu.',
+    'receiving.error_empty' => 'Ništa nije upisano kao primljeno. Ako ostatak neće stići, označite zatvaranje.',
+];

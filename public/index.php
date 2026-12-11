@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 use Orba\Core\{Auth, Config, Csrf, Db, I18n, Session};
-use Orba\Http\{AccountController, CatalogController, RoleController, Router, UserController, View};
+use Orba\Http\{AccountController, CatalogController, NeedController, NeedSettingsController, OrderController, ReceivingController, RoleController, Router, UserController, View};
 use Orba\Infra\{MailProbe, Migrator, ProcuraImporter};
 
 $root = dirname(__DIR__);
@@ -69,6 +69,19 @@ $r->get('/roles/new', static fn() => RoleController::create());
 $r->post('/roles', static fn() => RoleController::store());
 $r->get('/roles/{id}', static fn(array $p) => RoleController::edit($p));
 $r->post('/roles/{id}', static fn(array $p) => RoleController::update($p));
+$r->get('/needs', static fn() => NeedController::index());
+$r->get('/needs/new', static fn() => NeedController::create());
+$r->post('/needs', static fn() => NeedController::store());
+$r->post('/needs/{id}/cancel', static fn(array $p) => NeedController::cancel($p));
+$r->post('/needs/{id}/add', static fn(array $p) => NeedController::add($p));
+$r->get('/orders', static fn() => OrderController::index());
+$r->post('/orders/supplier', static fn() => OrderController::supplier());
+$r->post('/orders/hold', static fn() => OrderController::hold());
+$r->post('/orders/place', static fn() => OrderController::place());
+$r->get('/receiving', static fn() => ReceivingController::index());
+$r->post('/receiving/{id}', static fn(array $p) => ReceivingController::receive($p));
+$r->get('/settings/needs', static fn() => NeedSettingsController::show());
+$r->post('/settings/needs', static fn() => NeedSettingsController::save());
 $r->get('/catalog/quick', static fn() => CatalogController::quick());
 $r->get('/catalog/search', static fn() => CatalogController::search());
 $r->get('/media/product/{id}', static fn(array $p) => CatalogController::thumb($p));

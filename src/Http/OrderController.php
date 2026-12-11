@@ -1,0 +1,59 @@
+<?php
+declare(strict_types=1);
+namespace Orba\Http;
+
+use Orba\Core\{Auth, Csrf, Db, Session};
+use Orba\Infra\{LocationAccess, Needs, Ordering, UserInputException};
+
+/** /orders: the procurement worklist, supplier choice, hold, "Order" (docs/en/REQUISITIONS.md R-06..R-08, R-17). */
+final class OrderController
+{
+    private static function guard(bool $post = false): array
+    {
+        $u = Auth::user();
+        if (!$u) { View::redirect('/login'); }
+        if (!Auth::can('purchase_order.manage')) { http_response_code(403); exit(t('app.forbidden')); }
+        if ($post && !Csrf::valid($_POST['_csrf'] ?? null)) { http_response_code(419); exit(t('app.csrf_failed')); }
+        return $u;
+    }
+
+    private static function scope(array $u): ?array { return Auth::isSuperAdmin() ? null : LocationAccess::ids(Db::pdo(), $u['organization_id'], $u['membership_id']); }
+
+    public static function index(): void
+    {
+        $u = self::guard();
+        $pdo = Db::pdo(); $org = $u['organization_id'];
+        $sup = $pdo->prepare('SELECT id, name, fulfilment_mode FROM suppliers WHERE organization_id = ? AND is_active = 1 ORDER BY name'); $sup->execute([$org]);
+        View::render('ordering/index', ['w' => (new Ordering($pdo))->worklist($org, self::scope($u)), 'suppliers' => $sup->fetchAll(\PDO::FETCH_ASSOC), 'reasons' => Needs::HOLD_REASONS,
+            'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'orders']);
+    }
+
+    public static function supplier(): void
+    {
+        $u = self::guard(true);
+        try {
+            $n = (new Ordering(Db::pdo()))->assignSupplier($u['organization_id'], $u['membership_id'], array_map('strval', (array)($_POST['items'] ?? [])), (string)($_POST['supplier_id'] ?? ''), !empty($_POST['create_link']));
+            Session::flash('done', t('ordering.assigned', ['n' => $n]));
+        } catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/orders');
+    }
+
+    public static function hold(): void
+    {
+        $u = self::guard(true);
+        $reason = (string)($_POST['reason'] ?? '');
+        try { (new Needs(Db::pdo()))->hold($u['organization_id'], $u['membership_id'], (string)($_POST['item_id'] ?? ''), $reason === '' ? null : $reason, (string)($_POST['note'] ?? '')); Session::flash('done', t($reason === '' ? 'ordering.released' : 'ordering.held_done')); }
+        catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/orders');
+    }
+
+    public static function place(): void
+    {
+        $u = self::guard(true);
+        $q = [];
+        foreach ((array)($_POST['qty'] ?? []) as $id => $v) { if (is_scalar($v)) { $q[(string)$id] = (string)$v; } }
+        try { $r = (new Ordering(Db::pdo()))->placeOrder($u['organization_id'], $u['membership_id'], (string)($_POST['supplier_id'] ?? ''), $q); Session::flash('done', t('ordering.placed', ['number' => $r['number'], 'n' => $r['items']])); }
+        catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/orders');
+    }
+}

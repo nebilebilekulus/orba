@@ -6,6 +6,10 @@
 <aside class="side"><div class="brand"><strong>ORBA</strong><span><?= e(t('app.tagline')) ?></span></div>
 <nav class="menu"><ul>
 <li><a href="/" <?= $active === 'dashboard' ? 'aria-current="page"' : '' ?>><?= e(t('nav.dashboard')) ?></a></li>
+<?php if (\Orba\Core\Auth::can('requisition.create') || \Orba\Core\Auth::can('requisition.view_own')): ?><li><a href="/needs" <?= $active === 'needs' ? 'aria-current="page"' : '' ?>><?= e(t('nav.needs')) ?></a></li><?php endif; ?>
+<?php if (\Orba\Core\Auth::can('purchase_order.manage')): $__c = (new \Orba\Infra\Ordering(\Orba\Core\Db::pdo()))->count($u['organization_id'], \Orba\Core\Auth::isSuperAdmin() ? null : \Orba\Infra\LocationAccess::ids(\Orba\Core\Db::pdo(), $u['organization_id'], $u['membership_id'])); ?><li><a href="/orders" <?= $active === 'orders' ? 'aria-current="page"' : '' ?>><?= e(t('nav.orders')) ?><?= $__c > 0 ? ' <span class="badge">' . (int)$__c . '</span>' : '' ?></a></li><?php endif; ?>
+<?php if (\Orba\Core\Auth::can('delivery.receive')): ?><li><a href="/receiving" <?= $active === 'receiving' ? 'aria-current="page"' : '' ?>><?= e(t('nav.receiving')) ?></a></li><?php endif; ?>
+<?php if (\Orba\Core\Auth::can('organization.manage')): ?><li><a href="/settings/needs" <?= $active === 'settings' ? 'aria-current="page"' : '' ?>><?= e(t('nav.settings')) ?></a></li><?php endif; ?>
 <li><a href="/catalog/quick" <?= $active === 'quick' ? 'aria-current="page"' : '' ?>><?= e(t('nav.quick')) ?></a></li>
 <?php if (\Orba\Core\Auth::can('users.manage')): ?><li><a href="/users" <?= $active === 'users' ? 'aria-current="page"' : '' ?>><?= e(t('nav.users')) ?></a></li><?php endif; ?>
 <?php if (\Orba\Core\Auth::can('roles.manage')): ?><li><a href="/roles" <?= $active === 'roles' ? 'aria-current="page"' : '' ?>><?= e(t('nav.roles')) ?></a></li><?php endif; ?>

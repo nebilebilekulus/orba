@@ -10,5 +10,9 @@ return [
     'nav.quick' => 'Quick search',
     'nav.catalog' => 'Catalogue',
     'nav.roles' => 'Roles',
+    'nav.needs' => 'Needs',
+    'nav.orders' => 'Ordering',
+    'nav.receiving' => 'Receiving',
+    'nav.settings' => 'Settings',
     'nav.logout' => 'Sign out',
 ];

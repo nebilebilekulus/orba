@@ -1,6 +1,6 @@
 # Trebovanja: od potrebe do prijema
 
-[English](../en/REQUISITIONS.md) · Status: **PREDLOŽENO (specifikacija). Implementirano i testirano (probna baza + HTTP) je samo R-04 (pretraga i sličice, bez R-05 filtera); sve ostalo je samo predlog. Ništa nije provereno u produkciji.** Odluke Nebe iz 11. 12. 2026. su ugrađene; tačke označene „otvoreno“ čekaju njegov odgovor.
+[English](../en/REQUISITIONS.md) · Status: **IMPLEMENTIRANO i testirano na probnoj bazi (testovi servisa, HTTP prolaz): R-01, R-02, R-04, R-06, R-07, R-08, R-11, R-12, R-13, R-17, R-18, kao i delovi R-10 (prijem, „stiglo kako piše“, napomena kod odstupanja, delimičan prijem, zatvaranje ostatka) i R-14 (otkazivanje dok je „potrebno“ / „čeka odobrenje“, dodavanje količine) koji ne traže fotografije. SAMO PREDLOG (nije građeno): R-03 standardne količine, R-05 katalog po ulozi, R-09 odobravanje, fotografija i potvrda za robu za dalju prodaju u R-10, otkazivanje posle poručivanja (R-14), R-15 obaveštenja, R-16 metrike, iznos i fotografija računa za preuzimanje (R-19; postoji samo oznaka dobavljača `fulfilment_mode`). Ništa nije provereno u produkciji.** Odluke Nebe iz 11. 12. 2026. su ugrađene; tačke označene „otvoreno“ čekaju njegov odgovor.
 
 Cilj: najkraći put od „nestaje“ do „stiglo“, bez gubitka sledljivosti. Pojednostavljuje se tok i ekrani, ne temeljna šema: PROCURA tabele ostaju i žive podaci važe bez izmene.
 
