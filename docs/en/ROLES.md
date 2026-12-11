@@ -23,6 +23,9 @@ An administrator creates roles and chooses their permissions; roles are then ass
 | RL-09 | The role list shows the type (system/custom), the number of active users and the number of permissions. |
 | RL-10 | Roles belong to an organisation; another organisation's role is neither visible nor editable (404). A permission is shown in the user's language (`perm.*`), and the database description is shown when there is no translation. |
 
+## Starter roles (migration 0005)
+The migration creates three roles per organisation: `waiter` ("Konobar"), `desk` ("Desk") and `hygienist` ("Higijeničar"). They start with the permissions of `employee`, are not system roles and are **assigned to nobody**; users keep their current role until an administrator changes it. The migration does not touch existing data: a role with the same code stays as it is, and a role that already has permissions keeps them. Further roles (e.g. `management`) are created by the administrator on the *Roles* page.
+
 ## Open
 - Deactivating roles (without deleting) and a reason why a role was retired.
 - The "restricted role" mark and the product–role link (catalogue visibility) come with requisitions (R-05).

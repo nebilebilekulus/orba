@@ -19,7 +19,8 @@ ORBA numeracija počinje od 0001 (osnova). `schema_migrations` vodi Migrator, pa
 | 0002 | `users.phone`, `users.must_change_password` — **implementirano**
 | 0003 | `notification_prefs`, `user_channels`, `mail_queue` — **implementirano**
 | 0004 | `translations` (prevedeni nazivi proizvoda, kategorija, jedinica; docs/sr/I18N.md) — **implementirano**
-| 0005 (planirano) | Identitet dobavljača: jedinstven PIB po organizaciji gde je upisan; `supplier_merges` (stari id → zadržani id, ko, kada)
+| 0005 | Početne uloge `waiter` (Konobar), `desk` (Desk), `hygienist` (Higijeničar) po organizaciji, sa dozvolama uloge `employee`; ne dodeljuju se nikome — **implementirano**
+| 0006 (planirano) | Identitet dobavljača: jedinstven PIB po organizaciji gde je upisan; `supplier_merges` (stari id → zadržani id, ko, kada)
 
 Nijedna kolona se ne briše ni preimenuje. Spajanje nikad ne briše stari red dobavljača: deaktivira se i preusmerava uz istoriju.
 
