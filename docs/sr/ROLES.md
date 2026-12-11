@@ -23,6 +23,9 @@ Administrator pravi uloge i bira im dozvole; uloge se potom dodeljuju korisnicim
 | RL-09 | Lista uloga pokazuje vrstu (sistemska/sopstvena), broj aktivnih korisnika i broj dozvola. |
 | RL-10 | Uloge su vezane za organizaciju; uloga druge organizacije se ne vidi ni ne menja (404). Naziv dozvole se prikazuje na jeziku korisnika (`perm.*`), a ako prevoda nema, prikazuje se opis iz baze. |
 
+## Početne uloge (migracija 0005)
+Migracija pravi po organizaciji tri uloge: `waiter` („Konobar“), `desk` („Desk“) i `hygienist` („Higijeničar“). Počinju sa dozvolama uloge `employee`, nisu sistemske i **ne dodeljuju se nikome**; korisnici zadržavaju postojeću ulogu dok administrator ne promeni. Migracija ne dira postojeće: uloga sa istom šifrom ostaje kakva jeste, a uloga koja već ima dozvole ih zadržava. Dalje uloge (npr. `management`) pravi administrator na stranici *Uloge*.
+
 ## Otvoreno
 - Deaktivacija uloga (bez brisanja) i razlog zašto je uloga prestala da se koristi.
 - Oznaka „ograničena uloga“ i veza proizvod–uloga (vidljivost kataloga) dolaze sa trebovanjima (R-05).
