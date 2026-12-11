@@ -39,3 +39,6 @@ Otpremiti izmenjene fajlove. Kao Super Admin: izvesti svež dump iz PROCURE (php
 
 ## Ažuriranje 9: katalog po ulozi (traži migraciju 0008)
 Otpremi izmenjene fajlove, zatim kao Super Admin → backup → *Primeni migracije* (0008 dodaje `roles.restricts_catalog` i tabelu `product_roles`; sve uloge ostaju neograničene). Novo: *Uloge → Katalog uloge* po ulozi: štikliraj „Ograniči ovu ulogu“ i proizvode koje sme da vidi (za higijeničara, higijenske proizvode). Ništa se ne menja ni za koga dok uloga nije označena kao ograničena *i* dodeljena. Probaj sa korisnikom koji ima samo tu ulogu.
+
+## Ažuriranje 10: fotografija otpremnice (traži migraciju 0009)
+Otpremi izmenjene fajlove, zatim kao Super Admin → backup → *Primeni migracije* (0009: tabele `delivery_photos`, `receiving_settings`). Fotografije idu u `storage/delivery-photos/` (pravi se samo; mora biti upisiv i nejavan). Podrazumevano pravilo je „preporučeno“; menja se u *Podešavanja → Fotografija otpremnice pri prijemu*. Ograničenje veličine određuje hosting (`upload_max_filesize`, `post_max_size`); prevelika slika daje jasnu poruku i ništa se ne čuva.

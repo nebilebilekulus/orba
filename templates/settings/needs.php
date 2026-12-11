@@ -7,3 +7,10 @@
 <h2><?= e(t('settings.locations')) ?></h2><?php foreach ($locations as $l): ?><label><?= e($l['name']) ?> <select name="location[<?= e($l['id']) ?>]"><?= $opts($sel('location|' . $l['id'])) ?></select></label><?php endforeach; ?>
 <h2><?= e(t('settings.roles')) ?></h2><?php foreach ($roles as $r): ?><label><?= e($r['name']) ?> <select name="role[<?= e($r['id']) ?>]"><?= $opts($sel('role|' . $r['id'])) ?></select></label><?php endforeach; ?>
 <p><button class="btn" type="submit"><?= e(t('settings.save')) ?></button></p></form>
+
+<?php $pol = fn(string $cur) => implode('', array_map(fn($v) => '<option value="' . $v . '"' . ($cur === $v ? ' selected' : '') . '>' . e(t('settings.photo_' . ($v === '' ? 'inherit' : $v))) . '</option>', ['', 'off', 'recommended', 'required'])); ?>
+<form class="card" method="post" action="/settings/receiving"><?= csrf_field() ?>
+<h2><?= e(t('settings.photo_title')) ?></h2><p class="muted"><?= e(t('settings.photo_hint')) ?></p>
+<label><?= e(t('settings.org')) ?> <select name="org"><?= $pol($photoPolicies['org|'] ?? '') ?></select></label>
+<?php foreach ($locations as $l): ?><label><?= e($l['name']) ?> <select name="location[<?= e($l['id']) ?>]"><?= $pol($photoPolicies['location|' . $l['id']] ?? '') ?></select></label><?php endforeach; ?>
+<p><button class="btn" type="submit"><?= e(t('settings.save')) ?></button></p></form>

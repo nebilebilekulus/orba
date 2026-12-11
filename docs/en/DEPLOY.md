@@ -39,3 +39,6 @@ Upload the changed files. As Super Admin: export a fresh dump from PROCURA (phpM
 
 ## Update 9: role catalogue (needs migration 0008)
 Upload the changed files, then as Super Admin → backup → *Apply migrations* (0008 adds `roles.restricts_catalog` and the table `product_roles`; all roles stay unrestricted). New: *Roles → Role catalogue* per role: tick "Restrict this role" and the products it may see (for the hygienist role, the hygiene products). Nothing changes for anyone until a role is marked restricted *and* assigned. Test with a user who has only that role.
+
+## Update 10: delivery-note photo (needs migration 0009)
+Upload the changed files, then as Super Admin → backup → *Apply migrations* (0009: tables `delivery_photos`, `receiving_settings`). Photos are stored in `storage/delivery-photos/` (created automatically; it must be writable and not public). Default policy is "recommended"; change it under *Settings → Delivery-note photo at receipt*. Upload limit is set by the hosting (`upload_max_filesize`, `post_max_size`); an oversize photo gives a clear message and nothing is saved.

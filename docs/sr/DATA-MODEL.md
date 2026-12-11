@@ -23,6 +23,7 @@ ORBA numeracija počinje od 0001 (osnova). `schema_migrations` vodi Migrator, pa
 | 0006 | Jezgro potreba: `requisition_items.requested_quantity` može biti prazna (jednostavan unos); `suppliers.fulfilment_mode` (`delivery` podrazumevano / `pickup`); tabela `requisition_modes` (režim unosa po organizaciji / lokaciji / ulozi); indeks na `requisition_items (organization_id, status)` — **implementirano, testirano na probnoj bazi, nije primenjeno u produkciji**
 | 0007 | `supplier_merges` (naziv spojenog, zadržani id, šta je preneto, ko, kada) — **implementirano, testirano na probnoj bazi, nije primenjeno u produkciji**. Jedinstven PIB po organizaciji proverava aplikacija (bez indeksa: postojeći podaci u produkciji nisu proveravani).
 | 0008 | `roles.restricts_catalog` (0/1, podrazumevano 0) i tabela `product_roles` (uloga–proizvod) za katalog po ulozi (R-05) — **implementirano, testirano na probnoj bazi, nije primenjeno u produkciji**. Postojeće uloge ostaju neograničene.
+| 0009 | `delivery_photos` (fotografije otpremnice) i `receiving_settings` (pravilo fotografije po organizaciji/lokaciji) — **implementirano, testirano na probnoj bazi, nije primenjeno u produkciji**. Fajlovi su u `storage/delivery-photos/`, ne u bazi.
 
 Nijedna kolona se ne briše ni preimenuje. Spajanje nikad ne briše stari red dobavljača: deaktivira se i preusmerava uz istoriju.
 

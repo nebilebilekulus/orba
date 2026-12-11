@@ -59,9 +59,10 @@ final class Receiving
      * @param array<string,?string> $received purchase order item id => received quantity; empty or missing = as written (what is still owed)
      * @param array<string,?string> $notes    purchase order item id => note (mandatory when the quantity differs from what is owed)
      * @param list<string> $allowedLocations
-     * @return array{delivery_id:string,closed:bool,duplicate:bool}
+     * @param list<array{file:string,bytes:int,width:int,height:int}> $photos already stored files (DeliveryPhotos::store); the caller discards them when the receipt is a duplicate or fails
+     * @return array{delivery_id:string,closed:bool,duplicate:bool,photos:int}
      */
-    public function receive(string $orgId, string $actor, string $poId, string $locationId, ?string $deliveryNumber, array $received, array $notes, bool $closeRemainder, array $allowedLocations, string $idemKey): array
+    public function receive(string $orgId, string $actor, string $poId, string $locationId, ?string $deliveryNumber, array $received, array $notes, bool $closeRemainder, array $allowedLocations, string $idemKey, array $photos = [], string $photoPolicy = 'off'): array
     {
         if (!in_array($locationId, $allowedLocations, true)) { throw new UserInputException(['receiving.error_location']); }
         $fp = hash('sha256', $poId . '|' . $actor . '|' . $idemKey);
@@ -74,8 +75,9 @@ final class Receiving
             if ($status === false) { throw new UserInputException(['receiving.error_not_found']); }
             $dup = $this->pdo->prepare('SELECT id FROM deliveries WHERE organization_id = ? AND purchase_order_id = ? AND received_by_membership_id = ? AND idempotency_key = ?');
             $dup->execute([$orgId, $poId, $actor, $fp]);
-            if (($d = $dup->fetchColumn()) !== false) { $this->pdo->rollBack(); return ['delivery_id' => $d, 'closed' => $status === 'received', 'duplicate' => true]; }
+            if (($d = $dup->fetchColumn()) !== false) { $this->pdo->rollBack(); return ['delivery_id' => $d, 'closed' => $status === 'received', 'duplicate' => true, 'photos' => 0]; }
             if ($status !== 'ordered') { throw new UserInputException(['receiving.error_state']); }
+            if ($photoPolicy === 'required' && $photos === []) { throw new UserInputException(['receiving.error_photo_required']); }
 
             $plan = [];
             $any = false;
@@ -100,6 +102,7 @@ final class Receiving
             $delId = UserAdmin::uuid();
             $this->pdo->prepare('INSERT INTO deliveries (id, organization_id, purchase_order_id, delivery_number, idempotency_key, request_fingerprint, received_at, received_at_location_id, received_by_membership_id, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW(), ?, ?, NOW())')
                 ->execute([$delId, $orgId, $poId, $number === '' ? null : $number, $fp, $fp, $locationId, $actor]);
+            (new DeliveryPhotos($this->pdo, ''))->attach($orgId, $delId, $actor, $photos);
             $unitOf = $this->pdo->prepare('SELECT unit_id FROM purchase_order_items WHERE id = ?');
             $insDi = $this->pdo->prepare('INSERT INTO delivery_items (id, organization_id, delivery_id, purchase_order_item_id, received_quantity, unit_id, discrepancy_note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())');
             $allocs = $this->pdo->prepare('SELECT a.id, a.requisition_item_id, a.allocated_quantity, ri.status, ri.product_id, r.location_id,
@@ -147,6 +150,6 @@ final class Receiving
             if ($closed) { $this->pdo->prepare("UPDATE purchase_orders SET status = 'received', updated_at = NOW() WHERE id = ?")->execute([$poId]); }
             $this->pdo->commit();
         } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
-        return ['delivery_id' => $delId, 'closed' => $closed, 'duplicate' => false];
+        return ['delivery_id' => $delId, 'closed' => $closed, 'duplicate' => false, 'photos' => count($photos)];
     }
 }
