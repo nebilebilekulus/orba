@@ -7,5 +7,7 @@ return [
     'nav.mail' => 'Probni e-mail',
     'nav.account' => 'Moj nalog',
     'nav.admin' => 'Administracija',
+    'nav.quick' => 'Brza pretraga',
+    'nav.catalog' => 'Katalog',
     'nav.logout' => 'Odjava',
 ];

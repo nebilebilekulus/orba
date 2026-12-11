@@ -1,6 +1,6 @@
 # Requisitions: from need to receipt
 
-[Srpski](../sr/REQUISITIONS.md) · Status: **PROPOSED (specification). None of this is implemented, tested or verified in production.** Neba's decisions of 11 Dec 2026 are built in; points marked "open" wait for his answer.
+[Srpski](../sr/REQUISITIONS.md) · Status: **PROPOSED (specification). Only R-04 (search and thumbnails, without the R-05 filter) is implemented and tested (scratch database + HTTP); everything else is only a proposal. Nothing is verified in production.** Neba's decisions of 11 Dec 2026 are built in; points marked "open" wait for his answer.
 
 Goal: the shortest path from "running out" to "arrived", without losing traceability. The flow and screens are simplified, not the base schema: the PROCURA tables stay and live data remains valid unchanged.
 

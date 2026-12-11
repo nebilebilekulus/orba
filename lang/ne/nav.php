@@ -9,5 +9,7 @@ return [
     'nav.mail' => 'परीक्षण इमेल',
     'nav.account' => 'मेरो खाता',
     'nav.admin' => 'प्रशासन',
+    'nav.quick' => 'छिटो खोज',
+    'nav.catalog' => 'सूची',
     'nav.logout' => 'लगआउट',
 ];

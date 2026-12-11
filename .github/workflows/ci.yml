@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
-        with: { php-version: '8.4', extensions: pdo_mysql }
+        with: { php-version: '8.4', extensions: pdo_mysql, mbstring, gd }
       - run: php tools/check-docs.php
       - run: php tools/check-i18n.php
       - run: php tests/MailProbeTest.php
@@ -32,6 +32,11 @@ jobs:
           ORBA_TEST_USER: root
           ORBA_TEST_PASS: root
       - run: php tests/TranslationsTest.php
+        env:
+          ORBA_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=orba_t'
+          ORBA_TEST_USER: root
+          ORBA_TEST_PASS: root
+      - run: php tests/ProductSearchTest.php
         env:
           ORBA_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=orba_t'
           ORBA_TEST_USER: root

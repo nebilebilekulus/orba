@@ -19,3 +19,8 @@ Upload the changed files over the same paths (File Manager → Upload → Extrac
 1. Upload the changed files (File Manager → Upload → Extract).
 2. Sign in as Super Admin → *System* → tick the backup box → *Apply migrations* (applies `0004_translations.sql`, adds one new table, changes nothing existing).
 3. Language switcher: SR · EN · नेपाली (also on the sign-in page). Nepali text is a **machine draft**; a native speaker must review it. Admin screens stay in English when Nepali is chosen.
+
+## Update 4: quick product search (no migration)
+1. Upload the changed files (File Manager → Upload → Extract). New menu item: *Quick search*.
+2. **Pictures:** the database only holds the file name (`products.image_path`); the images themselves were not imported. To show thumbnails, copy the contents of PROCURA's `storage/product-images/` into ORBA's `storage/product-images/` (outside the public directory; same file names). Without it the search still works and shows an empty frame instead of a picture. ORBA makes the small copies (96 px) itself in `storage/cache/` (needs the PHP GD extension; without it the original is shown).
+3. Check: *Quick search* → type two letters of a known product.
