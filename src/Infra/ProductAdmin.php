@@ -23,7 +23,7 @@ final class ProductAdmin
     // ---------------------------------------------------------------- reading
 
     /** @return array{rows:list<array<string,mixed>>,total:int} */
-    public function list(string $orgId, string $q, ?string $categoryId, string $status, int $limit = 50, int $offset = 0): array
+    public function list(string $orgId, string $q, ?string $categoryId, string $status, int $limit = 50, int $offset = 0, ?string $supplier = null): array
     {
         $where = 'p.organization_id = ?'; $args = [$orgId];
         $q = trim($q);
@@ -34,6 +34,8 @@ final class ProductAdmin
         }
         if ($categoryId === '-') { $where .= ' AND p.category_id IS NULL'; }
         elseif ($categoryId !== null && $categoryId !== '') { $where .= ' AND p.category_id = ?'; $args[] = $categoryId; }
+        if ($supplier === 'none') { $where .= ' AND NOT EXISTS (SELECT 1 FROM product_suppliers x WHERE x.product_id = p.id AND x.is_active = 1)'; }
+        elseif ($supplier !== null && $supplier !== '') { $where .= ' AND EXISTS (SELECT 1 FROM product_suppliers x WHERE x.product_id = p.id AND x.is_active = 1 AND x.supplier_id = ?)'; $args[] = $supplier; }
         if ($status === 'active') { $where .= ' AND p.is_active = 1'; } elseif ($status === 'inactive') { $where .= ' AND p.is_active = 0'; }
         $st = $this->pdo->prepare("SELECT COUNT(*) FROM products p WHERE $where");
         $st->execute($args);
@@ -198,6 +200,66 @@ final class ProductAdmin
             if ($log !== []) { $this->audit($orgId, $actor, 'product.links', $productId, null, ['links' => $log], $ip, $ua); }
             $this->pdo->commit();
         } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
+    }
+
+    /**
+     * Link many products to one supplier at once (the "connect products" page). A new link uses the product's base unit, 1 unit per order unit.
+     * An existing link is switched back on. $makePrimary makes this supplier the primary one for every chosen product; otherwise it only becomes
+     * primary where the product has no active primary supplier yet.
+     * @param list<string> $productIds up to 500
+     * @return array{added:int,reactivated:int,unchanged:int,primary:int}
+     */
+    public function bulkLink(string $orgId, ?string $actor, array $productIds, string $supplierId, bool $makePrimary, string $ip = '', string $ua = ''): array
+    {
+        $productIds = array_values(array_unique(array_map('strval', $productIds)));
+        if ($productIds === []) { throw new UserInputException(['products.error_bulk_none']); }
+        if (count($productIds) > 500) { throw new UserInputException(['products.error_bulk_many']); }
+        $st = $this->pdo->prepare('SELECT COUNT(*) FROM suppliers WHERE id = ? AND organization_id = ? AND is_active = 1');
+        $st->execute([$supplierId, $orgId]);
+        if ((int)$st->fetchColumn() !== 1) { throw new UserInputException(['products.error_supplier']); }
+        $res = ['added' => 0, 'reactivated' => 0, 'unchanged' => 0, 'primary' => 0];
+        $this->pdo->beginTransaction();
+        try {
+            $in = implode(',', array_fill(0, count($productIds), '?'));
+            $st = $this->pdo->prepare("SELECT id, base_unit_id FROM products WHERE organization_id = ? AND id IN ($in) FOR UPDATE");
+            $st->execute(array_merge([$orgId], $productIds));
+            $units = $st->fetchAll(PDO::FETCH_KEY_PAIR);
+            if (count($units) !== count($productIds)) { throw new UserInputException(['products.error_not_found']); }
+            $ex = $this->pdo->prepare('SELECT id, is_active, is_preferred FROM product_suppliers WHERE product_id = ? AND supplier_id = ? AND organization_id = ?');
+            $hasPrimary = $this->pdo->prepare('SELECT COUNT(*) FROM product_suppliers WHERE product_id = ? AND organization_id = ? AND is_active = 1 AND is_preferred = 1 AND supplier_id <> ?');
+            $clear = $this->pdo->prepare('UPDATE product_suppliers SET is_preferred = 0, updated_at = NOW() WHERE organization_id = ? AND product_id = ? AND supplier_id <> ? AND is_preferred = 1');
+            $log = [];
+            foreach ($units as $pid => $unit) {
+                $ex->execute([$pid, $supplierId, $orgId]);
+                $row = $ex->fetch(PDO::FETCH_ASSOC);
+                $hasPrimary->execute([$pid, $orgId, $supplierId]);
+                $pref = ($makePrimary || (int)$hasPrimary->fetchColumn() === 0) ? 1 : 0;
+                if (!$row) {
+                    $this->pdo->prepare('INSERT INTO product_suppliers (id, organization_id, product_id, supplier_id, order_unit_id, units_per_order_unit, is_preferred, is_active, created_at, updated_at) VALUES (?,?,?,?,?,1,?,1,NOW(),NOW())')
+                        ->execute([UserAdmin::uuid(), $orgId, $pid, $supplierId, $unit, $pref]);
+                    $res['added']++;
+                } elseif ((int)$row['is_active'] === 0) {
+                    $this->pdo->prepare('UPDATE product_suppliers SET is_active = 1, is_preferred = ?, updated_at = NOW() WHERE id = ? AND organization_id = ?')->execute([$pref, $row['id'], $orgId]);
+                    $res['reactivated']++;
+                } elseif ($pref && (int)$row['is_preferred'] === 0) {
+                    $this->pdo->prepare('UPDATE product_suppliers SET is_preferred = 1, updated_at = NOW() WHERE id = ? AND organization_id = ?')->execute([$row['id'], $orgId]);
+                    $res['primary']++;
+                } else { $res['unchanged']++; continue; }
+                if ($pref) { $clear->execute([$orgId, $pid, $supplierId]); }
+                $log[] = $pid;
+            }
+            $this->audit($orgId, $actor, 'product.links', $log[0] ?? $productIds[0], null, ['bulk_supplier_id' => $supplierId, 'primary' => $makePrimary, 'products' => count($log), 'result' => $res], $ip, $ua);
+            $this->pdo->commit();
+        } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
+        return $res;
+    }
+
+    /** How many active products have no active supplier link (the work left on the "connect products" page). */
+    public function unlinkedCount(string $orgId): int
+    {
+        $st = $this->pdo->prepare('SELECT COUNT(*) FROM products p WHERE p.organization_id = ? AND p.is_active = 1 AND NOT EXISTS (SELECT 1 FROM product_suppliers x WHERE x.product_id = p.id AND x.is_active = 1)');
+        $st->execute([$orgId]);
+        return (int)$st->fetchColumn();
     }
 
     // ---------------------------------------------------------------- picture

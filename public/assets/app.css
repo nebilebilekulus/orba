@@ -39,3 +39,4 @@ html[lang=ne] body{font-size:17px;line-height:1.7}html[lang=ne] label,html[lang=
 .basket{list-style:none;padding:0;margin:0 0 1rem}.basket-line{display:flex;gap:.6rem;align-items:center;padding:.4rem 0;border-bottom:1px solid #eee}.basket-line strong{flex:1}
 .quick-pic{display:inline-block;width:40px;height:40px;border-radius:6px;background:#eee;overflow:hidden}.quick-pic img{display:block;width:40px;height:40px;object-fit:cover}
 form.inline{display:inline-flex;gap:.4rem;align-items:center;margin:.2rem 0}.order-group h2 small{font-weight:400}.check{display:block;margin:.5rem 0}
+.badge.warn{background:#b45309}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bulk-bar{display:flex;gap:16px;flex-wrap:wrap;align-items:end;position:sticky;top:0;z-index:2}.products td.thumb{width:56px}

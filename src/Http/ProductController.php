@@ -9,6 +9,7 @@ use Orba\Infra\{ProductAdmin, UserInputException};
 final class ProductController
 {
     private const PER_PAGE = 50;
+    private const LINK_LIMIT = 200;
 
     private static function admin(): ProductAdmin { return new ProductAdmin(Db::pdo(), dirname(__DIR__, 2) . '/storage'); }
 
@@ -44,9 +45,32 @@ final class ProductController
         $q = mb_substr((string)($_GET['q'] ?? ''), 0, 100, 'UTF-8'); $cat = (string)($_GET['cat'] ?? ''); $st = (string)($_GET['status'] ?? 'active');
         $st = in_array($st, ['active', 'inactive', 'all'], true) ? $st : 'active';
         $page = max(1, (int)($_GET['page'] ?? 1));
-        $r = $a->list($u['organization_id'], $q, $cat, $st, self::PER_PAGE, ($page - 1) * self::PER_PAGE);
-        View::render('products/index', ['rows' => $r['rows'], 'total' => $r['total'], 'page' => $page, 'pages' => max(1, (int)ceil($r['total'] / self::PER_PAGE)), 'q' => $q, 'cat' => $cat, 'status' => $st,
-            'categories' => $a->categories($u['organization_id']), 'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'products']);
+        $sup = (string)($_GET['supplier'] ?? '');
+        $r = $a->list($u['organization_id'], $q, $cat, $st, self::PER_PAGE, ($page - 1) * self::PER_PAGE, $sup);
+        View::render('products/index', ['rows' => $r['rows'], 'total' => $r['total'], 'page' => $page, 'pages' => max(1, (int)ceil($r['total'] / self::PER_PAGE)), 'q' => $q, 'cat' => $cat, 'status' => $st, 'sup' => $sup, 'unlinked' => $a->unlinkedCount($u['organization_id']),
+            'suppliers' => $a->options($u['organization_id'])['suppliers'], 'categories' => $a->categories($u['organization_id']), 'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'products']);
+    }
+
+    /** GET /products/link: connect many products to one supplier (tick, choose the supplier, save). */
+    public static function linkPage(): void
+    {
+        $u = self::guard(); $a = self::admin(); $org = $u['organization_id'];
+        $q = mb_substr((string)($_GET['q'] ?? ''), 0, 100, 'UTF-8'); $cat = (string)($_GET['cat'] ?? ''); $sup = (string)($_GET['supplier'] ?? 'none');
+        $r = $a->list($org, $q, $cat, 'active', self::LINK_LIMIT, 0, $sup === '' ? 'none' : $sup);
+        View::render('products/link', ['rows' => $r['rows'], 'total' => $r['total'], 'limit' => self::LINK_LIMIT, 'q' => $q, 'cat' => $cat, 'sup' => $sup === '' ? 'none' : $sup,
+            'suppliers' => $a->options($org)['suppliers'], 'categories' => $a->categories($org), 'unlinked' => $a->unlinkedCount($org),
+            'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'products']);
+    }
+
+    public static function linkSave(): void
+    {
+        $u = self::guard(true); [$ip, $ua] = self::ctx();
+        $back = '/products/link?' . http_build_query(['q' => (string)($_POST['q'] ?? ''), 'cat' => (string)($_POST['cat'] ?? ''), 'supplier' => (string)($_POST['filter_supplier'] ?? 'none')]);
+        try {
+            $r = self::admin()->bulkLink($u['organization_id'], $u['membership_id'], array_map('strval', (array)($_POST['products'] ?? [])), (string)($_POST['supplier_id'] ?? ''), !empty($_POST['primary']), $ip, $ua);
+            Session::flash('done', t('products.bulk_done', ['added' => $r['added'], 'reactivated' => $r['reactivated'], 'primary' => $r['primary'], 'unchanged' => $r['unchanged']]));
+        } catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect($back);
     }
 
     public static function create(): void

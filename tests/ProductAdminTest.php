@@ -95,6 +95,33 @@ check('link id from another product refused', err(fn() => $a->saveLinks('o1', nu
 check('an empty "add" row is ignored', ($a->saveLinks('o1', null, $id, [$link(['supplier_id' => '', 'order_unit_id' => ''])]) ?? true) && count($a->find('o1', $id)['links']) === 2);
 check('links audited', (int)$one("SELECT COUNT(*) FROM audit_logs WHERE action='product.links' AND entity_id=?", [$id]) >= 3);
 
+// ---- bulk link ("connect products")
+$b1 = $a->save('o1', null, null, array_merge($base, ['name' => 'Bulk1', 'sku' => '', 'category_id' => 'c1']));
+$b2 = $a->save('o1', null, null, array_merge($base, ['name' => 'Bulk2', 'sku' => '', 'category_id' => 'c1', 'base_unit_id' => 'u2']));
+$b3 = $a->save('o1', null, null, array_merge($base, ['name' => 'Bulk3', 'sku' => '', 'category_id' => 'c1']));
+$unl = fn() => array_column($a->list('o1', 'Bulk', null, 'active', 50, 0, 'none')['rows'], 'name');
+check('filter "no supplier" lists the unlinked products', $unl() === ['Bulk1', 'Bulk2', 'Bulk3'] && $a->unlinkedCount('o1') >= 3);
+$res = $a->bulkLink('o1', 'mA', [$b1, $b2], 's1', false, '1.1.1.1', 'UA');
+check('two products linked; each uses its own base unit, 1 per unit, primary by default', $res === ['added' => 2, 'reactivated' => 0, 'unchanged' => 0, 'primary' => 0]
+    && $one('SELECT order_unit_id FROM product_suppliers WHERE product_id=? AND supplier_id=?', [$b2, 's1']) === 'u2' && (int)$one('SELECT is_preferred FROM product_suppliers WHERE product_id=? AND supplier_id=?', [$b1, 's1']) === 1);
+check('they leave the "no supplier" list; filter by supplier finds them', $unl() === ['Bulk3'] && array_column($a->list('o1', 'Bulk', null, 'active', 50, 0, 's1')['rows'], 'name') === ['Bulk1', 'Bulk2']);
+$res = $a->bulkLink('o1', null, [$b1, $b3], 's2', false);
+check('a second supplier is added but does not take over the primary mark', $res['added'] === 2 && (int)$one('SELECT is_preferred FROM product_suppliers WHERE product_id=? AND supplier_id=?', [$b1, 's2']) === 0 && (int)$one('SELECT is_preferred FROM product_suppliers WHERE product_id=? AND supplier_id=?', [$b3, 's2']) === 1);
+$res = $a->bulkLink('o1', null, [$b1], 's2', true);
+check('"make primary" moves the mark and clears the old one', $res['primary'] === 1 && (int)$one('SELECT is_preferred FROM product_suppliers WHERE product_id=? AND supplier_id=?', [$b1, 's1']) === 0 && (int)$one('SELECT COUNT(*) FROM product_suppliers WHERE product_id=? AND is_preferred=1', [$b1]) === 1);
+$res = $a->bulkLink('o1', null, [$b1], 's2', true);
+check('repeating is harmless (unchanged)', $res === ['added' => 0, 'reactivated' => 0, 'unchanged' => 1, 'primary' => 0]);
+$pdo->exec("UPDATE product_suppliers SET is_active = 0, is_preferred = 0 WHERE product_id = '$b3' AND supplier_id = 's2'");
+$res = $a->bulkLink('o1', null, [$b3], 's2', false);
+check('an inactive link is switched back on (and becomes primary when there is none)', $res['reactivated'] === 1 && (int)$one('SELECT is_active FROM product_suppliers WHERE product_id=? AND supplier_id=?', [$b3, 's2']) === 1 && (int)$one('SELECT is_preferred FROM product_suppliers WHERE product_id=? AND supplier_id=?', [$b3, 's2']) === 1);
+check('nothing chosen refused', err(fn() => $a->bulkLink('o1', null, [], 's1', false)) === ['products.error_bulk_none']);
+check('supplier of another organisation refused', err(fn() => $a->bulkLink('o1', null, [$b1], 'sx', false)) === ['products.error_supplier']);
+$before = (int)$one('SELECT COUNT(*) FROM product_suppliers');
+check('unknown product refused and nothing changed', err(fn() => $a->bulkLink('o1', null, [$b1, 'nope'], 's1', false)) === ['products.error_not_found'] && (int)$one('SELECT COUNT(*) FROM product_suppliers') === $before);
+$pdo->exec("UPDATE suppliers SET is_active = 0 WHERE id = 's2'");
+check('inactive supplier refused', err(fn() => $a->bulkLink('o1', null, [$b1], 's2', false)) === ['products.error_supplier']);
+check('bulk link audited', (int)$one("SELECT COUNT(*) FROM audit_logs WHERE action='product.links' AND after_data LIKE '%bulk_supplier_id%'") >= 4);
+
 // ---- picture
 $im = imagecreatetruecolor(2000, 1000); imagejpeg($im, "$tmp/big.jpg", 90);
 $a->setImage('o1', 'mA', $id, ['error' => UPLOAD_ERR_OK, 'tmp_name' => "$tmp/big.jpg"], false);
