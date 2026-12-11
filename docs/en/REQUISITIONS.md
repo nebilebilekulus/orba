@@ -27,15 +27,15 @@ Goal: the shortest path from "running out" to "arrived", without losing traceabi
 | ID | Rule |
 |---|---|
 | R-01 | The unit of work is a need for a **product at a location**. At most one open need per (location, product); `requisition_demand_locks` keeps that. A new request for an already open product **does not block**: it shows who asked, when and in which status, and offers "add quantity" or "cancel". |
-| R-02 | Two entry modes: **simple** (just "running out", quantity empty) and **with quantity**. The default is an organisation setting, overridable per location. Open: whether per role too. |
+| R-02 | Two entry modes: **simple** (just "running out", quantity empty) and **with quantity**. The default is an organisation setting, overridable **per location and per role** (Neba's decision, 11 Dec). Proposed precedence when settings differ: role over location, location over organisation; a user with several roles gets the quantity mode if any role requires it. |
 | R-03 | Quantity for simple mode: procurement enters a **standard quantity** per (product, location, unit). Once a pair has at least 3 deliveries, the suggestion becomes the median of the last 5 received quantities, with the standard as fallback. A suggestion is always editable and **never applied silently**: procurement confirms it in the worklist. Until history exists, the suggestion is only as good as the manual entry. |
 | R-04 | Quick entry: search from **2 characters**, case- and diacritic-insensitive (č=c), by name prefix and the prefix of each word, by aliases (`product_search_aliases`) and by the translation in the user's language (`translations`). At most 8 results, each with a **small thumbnail**; a neutral icon when there is no image. One tap adds the item (simple mode) or opens the quantity field. Open: romanised Nepali typing. |
-| R-05 | Visibility: `membership_product_groups` (new) restricts a membership to groups (categories, including subcategories). With no rows, the membership sees the whole catalogue. Uncategorised products are visible only to unrestricted users. Applies to search and to showing existing needs. |
+| R-05 | Visibility is **per role**, and one product may belong to **several roles** (Neba's decision, 11 Dec): `product_roles` (new, product–role link). A role marked restricted (`roles.restricts_catalog`, new) sees only the products linked to it; a role without the mark sees the whole catalogue. A user with several roles sees the union. A product with no link is visible only to unrestricted roles. Applies to search and to showing existing needs. This replaces the earlier `membership_product_groups` proposal. |
 | R-06 | Supplier: on ordering, the active `is_preferred` link is proposed; procurement may pick any active supplier of the product. A supplier without a link is allowed with a warning and an offer to create the link. The worker does not choose the supplier. |
 | R-07 | Procurement worklist: items in `requested`, grouped by supplier then product, quantities summed across locations, with the oldest need and the number of locations. Items without a supplier form the "No supplier" group. Channel is a supplier property (`suppliers.fulfilment_mode`: `delivery` or `pickup`, new): the list has an "Order" view and a "To collect" view. |
 | R-08 | "Order" is one action per supplier group: in one transaction it creates `purchase_orders`, `purchase_order_items` and `purchase_order_allocations`, sets the items to `ordered_pending_delivery` and writes history. Repeating the same request does not create a duplicate (idempotency key). An item without a confirmed quantity cannot be ordered. |
-| R-09 | Approval (`approval_rules`, new; optional, per organisation): **by category** is checked at request time and the item goes to `awaiting_approval`; **by amount** is checked at "Order", because the amount is unknown at request time. The price is the latest `unit_price` of that link from earlier orders; if none exists the rule does not fire and the item is marked "no price". Approver holds `requisitions.approve`. Open: price source. |
-| R-10 | Receiving: one delivery per order, with the delivery note number. The default action is "Arrived as written" (received = ordered). Only deviations are entered per item: short, over, damaged, substituted, with a mandatory note. A partial receipt leaves the remainder open or cancels it with a reason. A delivery-note photo is optional or required by setting. Whoever holds `deliveries.receive` at that location receives. Open: which goods need an extra confirmation (shelf life, larger value). |
+| R-09 | Approval (`approval_rules`, new; optional, per organisation): **by category** is checked at request time and the item goes to `awaiting_approval`; **by amount** is checked at "Order", because the amount is unknown at request time. **Proposal (awaiting confirmation):** procurement confirms the price at "Order"; the field is pre-filled with the latest known `unit_price` of that link, and the threshold is measured on the order total before sending. With no price at all, procurement types it. Approver holds `requisitions.approve`. |
+| R-10 | Receiving: one delivery per order, with the delivery note number. The default action is "Arrived as written" (received = ordered). Only deviations are entered per item: short, over, damaged, substituted, with a mandatory note. A partial receipt leaves the remainder open or cancels it with a reason. **The delivery-note photo is optional with a warning** (without it the receipt is saved with a "no photo" mark; Neba's decision). Whoever holds `deliveries.receive` at that location receives: **waiters, desk and management** (Neba's decision). **Goods for resale** (flag `products.is_resale`, new) need an extra confirmation at receipt: such items are confirmed one by one, not with the single shared button. |
 | R-11 | The three quantities are never overwritten by each other. Changing the requested quantity goes through `requisition_quantity_adjustments` (with a reason). |
 | R-12 | Every transition writes a `requisition_status_history` row (who, when, from, to, reason). Application code does no UPDATE or DELETE on those rows. |
 | R-13 | An item closes automatically when received is at least ordered, or when cancelled with a reason. |
@@ -44,10 +44,11 @@ Goal: the shortest path from "running out" to "arrived", without losing traceabi
 | R-16 | Lead times come from history: need to order, order to receipt; late means `expected_delivery_at` has passed without receipt. |
 | R-17 | Hold reasons (proposal; none exist in live data): `no_supplier`, `price_check`, `supplier_out_of_stock`, `awaiting_info`, `other`. |
 | R-18 | This module **only reads the catalogue**. No requisition action changes `products` or supplier links, except the explicit "create link" from R-06. |
+| R-19 | "To collect" (`pickup`): the item is closed by a "bought" mark **together with the receipt** (amount and photo; the photo is optional with a warning as in R-10). The receipt is the receiving document for that item. |
 
 ## Proposed schema changes (one or more additive migrations; numbers assigned at implementation)
 - `requisition_items.requested_quantity` becomes nullable (simple mode).
-- New: `product_location_defaults` (standard quantity), `membership_product_groups`, `approval_rules`, attachments for delivery-note photos (outside the public directory).
+- New: `product_location_defaults` (standard quantity), `product_roles`, `roles.restricts_catalog`, `products.is_resale`, `approval_rules`, attachments for delivery-note photos (outside the public directory).
 - New columns: `suppliers.fulfilment_mode`; mode settings per organisation and location.
 - New status values: `awaiting_approval`, `partially_delivered`, `cancelled`.
 - No existing row is changed. The 13 live items stay valid.
@@ -55,10 +56,15 @@ Goal: the shortest path from "running out" to "arrived", without losing traceabi
 ## Out of scope for this specification
 Transfers between locations; matching order, delivery note and invoice (SEF or OCR); Octopus preparation. The schema stays open for them.
 
-## Open (waiting for Neba)
-1. Entry mode: per location only, or per role too?
-2. Price source for approval by amount.
-3. Delivery-note photo: mandatory or optional?
-4. Which goods need an extra confirmation at receipt?
-5. Who may receive goods (assumption: location manager and whoever is assigned)?
-6. Procedure for "to collect": just a "bought" mark, or the receipt too?
+## Neba's decisions (11 Dec 2026)
+1. Entry mode: per location and per role; a product may belong to several roles (R-02, R-05).
+3. Delivery-note photo: optional with a warning (R-10).
+4. Extra confirmation at receipt: goods for resale (R-10).
+5. Receiving: waiters, desk, management (R-10).
+6. "To collect": mark and receipt (R-19).
+
+## Open
+1. Price source for approval by amount: the proposal in R-09 awaits confirmation. The threshold amount and the approver are not set.
+2. Roles: live data only has `employee`, `location_manager`, `procurement`, `org_admin`. Waiter, desk and hygienist are not separate roles. They must be created and assigned to the 17 employees (only Neba or Momčilo knows who is who).
+3. The "goods for resale" flag and the product–role links must be entered for 265 products; until then restricted roles see nothing and receiving has no extra confirmation.
+4. The precedence of mode settings (R-02) is a proposal.

@@ -27,15 +27,15 @@ Cilj: najkraći put od „nestaje“ do „stiglo“, bez gubitka sledljivosti. 
 | Oznaka | Pravilo |
 |---|---|
 | R-01 | Jedinica posla je potreba za **proizvodom na lokaciji**. Najviše jedna otvorena potreba po (lokacija, proizvod); to čuva `requisition_demand_locks`. Pri novom zahtevu za proizvod koji je već otvoren **ne blokira**: pokazuje ko je tražio, kada i u kom je statusu, i nudi „dodaj količinu“ ili „odustani“. |
-| R-02 | Dva režima unosa: **jednostavan** (samo „nestaje“, količina prazna) i **sa količinom**. Podrazumevani režim je podešavanje organizacije, uz izmenu po lokaciji. Otvoreno: da li treba i po ulozi. |
+| R-02 | Dva režima unosa: **jednostavan** (samo „nestaje“, količina prazna) i **sa količinom**. Podrazumevani režim je podešavanje organizacije, uz izmenu **po lokaciji i po ulozi** (odluka Nebe, 11. 12.). Predlog redosleda kad se podešavanja razlikuju: uloga ispred lokacije, lokacija ispred organizacije; korisnik sa više uloga dobija režim sa količinom ako ga bar jedna uloga traži. |
 | R-03 | Količina za jednostavan režim: nabavka unosi **standardnu količinu** po (proizvod, lokacija, jedinica). Kad za par postoji najmanje 3 isporuke, predlog postaje medijana poslednjih 5 primljenih količina, a standardna ostaje rezervna. Predlog je uvek izmenjiv i **ne primenjuje se tiho**: nabavka ga potvrđuje u radnoj listi. Do tada je predlog onoliko dobar koliko je dobar ručni unos. |
 | R-04 | Brz unos: pretraga od **2 znaka**, bez razlike u veličini slova i dijakritika (č=c), po početku naziva i početku svake reči, po aliasima (`product_search_aliases`) i po prevodu na jeziku korisnika (`translations`). Najviše 8 rezultata, svaki sa **malom sličicom**; bez slike prikazuje se neutralna ikona. Jedan dodir dodaje stavku (jednostavan režim) ili otvara polje za količinu. Otvoreno: kucanje nepalskog romanizovano. |
-| R-05 | Vidljivost: `membership_product_groups` (novo) ograničava članstvo na grupe (kategorije, uključujući podkategorije). Bez redova, članstvo vidi ceo katalog. Proizvodi bez kategorije vide samo neograničeni korisnici. Važi za pretragu i za prikaz postojećih potreba. |
+| R-05 | Vidljivost je **po ulozi**, a jedan proizvod može pripadati **više uloga** (odluka Nebe, 11. 12.): `product_roles` (novo, veza proizvod–uloga). Uloga označena kao ograničena (`roles.restricts_catalog`, novo) vidi samo proizvode vezane za nju; uloga bez oznake vidi ceo katalog. Korisnik sa više uloga vidi uniju. Proizvod bez ijedne veze vide samo neograničene uloge. Važi za pretragu i za prikaz postojećih potreba. Ovo zamenjuje raniji predlog `membership_product_groups`. |
 | R-06 | Dobavljač: pri poručivanju se predlaže aktivan `is_preferred`; nabavka može izabrati bilo kog aktivnog dobavljača proizvoda. Dobavljač van veze je dozvoljen uz upozorenje i ponudu da se veza napravi. Radnik dobavljača ne bira. |
 | R-07 | Radna lista nabavke: stavke u `requested`, grupisane po dobavljaču pa po proizvodu, količine sabrane preko lokacija, uz najstariju potrebu i broj lokacija. Stavke bez dobavljača su grupa „Bez dobavljača“. Kanal je svojstvo dobavljača (`suppliers.fulfilment_mode`: `delivery` ili `pickup`, novo): lista ima prikaz „Poruči“ i prikaz „Ide se po robu“. |
 | R-08 | „Poruči“ je jedna radnja po grupi dobavljača: u jednoj transakciji pravi `purchase_orders`, `purchase_order_items` i `purchase_order_allocations`, postavlja stavke na `ordered_pending_delivery` i piše istoriju. Ponavljanje istog zahteva ne pravi dupli nalog (ključ idempotentnosti). Stavka bez potvrđene količine ne može da se poruči. |
-| R-09 | Odobrenje (`approval_rules`, novo; opciono, po organizaciji): **po kategoriji** se proverava pri zahtevu i stavka ide u `awaiting_approval`; **po iznosu** se proverava u „Poruči“, jer pri zahtevu iznos nije poznat. Cena je poslednja `unit_price` te veze iz prethodnih porudžbina; ako je nema, pravilo se ne okida, a stavka se označava „bez cene“. Odobrava ko ima `requisitions.approve`. Otvoreno: izvor cene. |
-| R-10 | Prijem: jedna isporuka po porudžbini, sa brojem otpremnice. Podrazumevana radnja je „Stiglo kako piše“ (primljeno = naručeno). Samo odstupanja se unose po stavci: manjak, višak, oštećeno, zamena, uz obaveznu napomenu. Delimičan prijem ostavlja ostatak otvorenim ili ga otkazuje uz razlog. Fotografija otpremnice je opciona ili obavezna po podešavanju. Prima ko ima `deliveries.receive` na toj lokaciji. Otvoreno: koja roba traži dodatnu potvrdu (rok trajanja, veći iznos). |
+| R-09 | Odobrenje (`approval_rules`, novo; opciono, po organizaciji): **po kategoriji** se proverava pri zahtevu i stavka ide u `awaiting_approval`; **po iznosu** se proverava u „Poruči“, jer pri zahtevu iznos nije poznat. **Predlog (čeka potvrdu):** cenu potvrđuje nabavka pri „Poruči“; polje je unapred popunjeno poslednjom poznatom `unit_price` te veze, a prag se meri na ukupnom iznosu porudžbine pre slanja. Bez ikakve cene nabavka je upisuje ručno. Odobrava ko ima `requisitions.approve`. |
+| R-10 | Prijem: jedna isporuka po porudžbini, sa brojem otpremnice. Podrazumevana radnja je „Stiglo kako piše“ (primljeno = naručeno). Samo odstupanja se unose po stavci: manjak, višak, oštećeno, zamena, uz obaveznu napomenu. Delimičan prijem ostavlja ostatak otvorenim ili ga otkazuje uz razlog. **Fotografija otpremnice je opciona uz upozorenje** (bez nje se prijem snima uz oznaku „bez fotografije“; odluka Nebe). Prima ko ima `deliveries.receive` na toj lokaciji: **konobari, desk i menadžment** (odluka Nebe). **Roba za dalju prodaju** (oznaka `products.is_resale`, novo) traži dodatnu potvrdu pri prijemu: stavka se ne potvrđuje jednim zajedničkim dugmetom nego pojedinačno. |
 | R-11 | Tri količine se nikad ne prepisuju jedna preko druge. Izmena tražene količine ide kroz `requisition_quantity_adjustments` (sa razlogom). |
 | R-12 | Svaki prelaz piše red u `requisition_status_history` (ko, kad, od, do, razlog). Kod aplikacije ne radi UPDATE ni DELETE nad tim redovima. |
 | R-13 | Stavka se zatvara automatski kad je primljeno najmanje naručeno ili kad je otkazana uz razlog. |
@@ -44,10 +44,11 @@ Cilj: najkraći put od „nestaje“ do „stiglo“, bez gubitka sledljivosti. 
 | R-16 | Rokovi se računaju iz istorije: od potrebe do porudžbine, od porudžbine do prijema; kašnjenje je kad prođe `expected_delivery_at` bez prijema. |
 | R-17 | Razlozi čekanja (predlog, u živim podacima ih nema): `no_supplier`, `price_check`, `supplier_out_of_stock`, `awaiting_info`, `other`. |
 | R-18 | Ovaj modul **samo čita katalog**. Nijedna radnja trebovanja ne menja `products` ni dobavljačke veze, osim izričitog „napravi vezu“ iz R-06. |
+| R-19 | „Ide se po robu“ (`pickup`): stavka se zatvara oznakom „kupljeno“ **zajedno sa računom** (iznos i fotografija; fotografija opciona uz upozorenje kao u R-10). Račun je dokument prijema za tu stavku. |
 
 ## Predložene izmene šeme (jedna ili više aditivnih migracija; broj se dodeljuje pri implementaciji)
 - `requisition_items.requested_quantity` postaje nullable (jednostavan režim).
-- Novo: `product_location_defaults` (standardna količina), `membership_product_groups`, `approval_rules`, prilozi za fotografije otpremnica (van javnog direktorijuma).
+- Novo: `product_location_defaults` (standardna količina), `product_roles`, `roles.restricts_catalog`, `products.is_resale`, `approval_rules`, prilozi za fotografije otpremnica (van javnog direktorijuma).
 - Nove kolone: `suppliers.fulfilment_mode`; podešavanja režima po organizaciji i lokaciji.
 - Nove vrednosti statusa: `awaiting_approval`, `partially_delivered`, `cancelled`.
 - Nijedan postojeći red se ne menja. Živih 13 stavki ostaje važeće.
@@ -55,10 +56,15 @@ Cilj: najkraći put od „nestaje“ do „stiglo“, bez gubitka sledljivosti. 
 ## Van obima ove specifikacije
 Prenos među lokacijama; poređenje porudžbine, otpremnice i fakture (SEF ili OCR); priprema za Octopus. Šema ostaje otvorena za njih.
 
-## Otvoreno (čeka Nebu)
-1. Režim unosa: samo po lokaciji, ili i po ulozi?
-2. Izvor cene za odobrenje po iznosu.
-3. Fotografija otpremnice: obavezna ili opciona?
-4. Koja roba traži dodatnu potvrdu pri prijemu?
-5. Ko sme da prima robu (pretpostavka: menadžer lokacije i ko je dodeljen)?
-6. Postupak za „ide se po robu“: sama oznaka „kupljeno“ ili i račun?
+## Odluke Nebe (11. 12. 2026)
+1. Režim unosa: po lokaciji i po ulozi; proizvod može pripadati više uloga (R-02, R-05).
+3. Fotografija otpremnice: opciona uz upozorenje (R-10).
+4. Dodatna potvrda pri prijemu: roba za dalju prodaju (R-10).
+5. Prijem: konobari, desk, menadžment (R-10).
+6. „Ide se po robu“: oznaka i račun (R-19).
+
+## Otvoreno
+1. Izvor cene za odobrenje po iznosu: predlog u R-09 čeka potvrdu. Iznos praga i ko odobrava nisu određeni.
+2. Uloge: u živim podacima postoje samo `employee`, `location_manager`, `procurement`, `org_admin`. Konobar, desk i higijeničar nisu posebne uloge. Treba ih napraviti i dodeliti 17 zaposlenima (to zna samo Neba ili Momčilo).
+3. Oznaka „roba za dalju prodaju“ i veze proizvod–uloga treba uneti za 265 proizvoda; do tada ograničene uloge ne vide ništa, a prijem nema dodatnu potvrdu.
+4. Redosled prioriteta podešavanja režima (R-02) je predlog.
