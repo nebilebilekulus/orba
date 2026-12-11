@@ -1,0 +1,293 @@
+<?php
+declare(strict_types=1);
+namespace Orba\Infra;
+
+use PDO;
+
+/**
+ * Product administration: products, product groups (categories), search aliases, supplier links and the picture.
+ * Rules (docs/en/PRODUCTS.md): nothing is ever deleted, only deactivated; every change runs in one transaction with its audit row;
+ * everything is scoped to one organisation; a product name is unique in the organisation (case-insensitive).
+ */
+final class ProductAdmin
+{
+    public const MAX_ALIASES = 20;
+    private const IMAGE_SIDE = 800;
+
+    public function __construct(private PDO $pdo, private string $storageDir = '')
+    {
+        class_exists(UserAdmin::class);
+        class_exists(ImageEncoder::class);
+    }
+
+    // ---------------------------------------------------------------- reading
+
+    /** @return array{rows:list<array<string,mixed>>,total:int} */
+    public function list(string $orgId, string $q, ?string $categoryId, string $status, int $limit = 50, int $offset = 0): array
+    {
+        $where = 'p.organization_id = ?'; $args = [$orgId];
+        $q = trim($q);
+        if ($q !== '') {
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
+            $where .= ' AND (p.name LIKE ? OR p.sku LIKE ? OR p.barcode LIKE ? OR EXISTS (SELECT 1 FROM product_search_aliases a WHERE a.product_id = p.id AND a.alias LIKE ?))';
+            array_push($args, $like, $like, $like, $like);
+        }
+        if ($categoryId === '-') { $where .= ' AND p.category_id IS NULL'; }
+        elseif ($categoryId !== null && $categoryId !== '') { $where .= ' AND p.category_id = ?'; $args[] = $categoryId; }
+        if ($status === 'active') { $where .= ' AND p.is_active = 1'; } elseif ($status === 'inactive') { $where .= ' AND p.is_active = 0'; }
+        $st = $this->pdo->prepare("SELECT COUNT(*) FROM products p WHERE $where");
+        $st->execute($args);
+        $total = (int)$st->fetchColumn();
+        $st = $this->pdo->prepare("SELECT p.id, p.name, p.sku, p.is_active, p.image_path, c.name AS category, u.symbol AS unit,
+                (SELECT s.name FROM product_suppliers ps JOIN suppliers s ON s.id = ps.supplier_id WHERE ps.product_id = p.id AND ps.is_active = 1 ORDER BY ps.is_preferred DESC, s.name LIMIT 1) AS supplier,
+                (SELECT COUNT(*) FROM product_suppliers ps WHERE ps.product_id = p.id AND ps.is_active = 1) AS suppliers
+              FROM products p JOIN units_of_measure u ON u.id = p.base_unit_id LEFT JOIN product_categories c ON c.id = p.category_id AND c.organization_id = p.organization_id
+             WHERE $where ORDER BY p.is_active DESC, p.name LIMIT " . max(1, min(200, $limit)) . ' OFFSET ' . max(0, $offset));
+        $st->execute($args);
+        return ['rows' => $st->fetchAll(PDO::FETCH_ASSOC), 'total' => $total];
+    }
+
+    /** @return ?array<string,mixed> product with 'aliases' and 'links' */
+    public function find(string $orgId, string $id): ?array
+    {
+        $st = $this->pdo->prepare('SELECT * FROM products WHERE id = ? AND organization_id = ?');
+        $st->execute([$id, $orgId]);
+        $p = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$p) { return null; }
+        $a = $this->pdo->prepare('SELECT alias FROM product_search_aliases WHERE product_id = ? AND organization_id = ? ORDER BY alias');
+        $a->execute([$id, $orgId]);
+        $p['aliases'] = $a->fetchAll(PDO::FETCH_COLUMN);
+        $l = $this->pdo->prepare('SELECT ps.id, ps.supplier_id, s.name AS supplier, ps.order_unit_id, ps.units_per_order_unit, ps.supplier_sku, ps.supplier_product_name, ps.is_preferred, ps.is_active
+                                    FROM product_suppliers ps JOIN suppliers s ON s.id = ps.supplier_id WHERE ps.product_id = ? AND ps.organization_id = ? ORDER BY ps.is_active DESC, ps.is_preferred DESC, s.name');
+        $l->execute([$id, $orgId]);
+        $p['links'] = $l->fetchAll(PDO::FETCH_ASSOC);
+        return $p;
+    }
+
+    /** @return array{categories:list<array>,units:list<array>,suppliers:list<array>} */
+    public function options(string $orgId): array
+    {
+        $c = $this->pdo->prepare('SELECT id, name, is_active FROM product_categories WHERE organization_id = ? ORDER BY is_active DESC, name'); $c->execute([$orgId]);
+        $s = $this->pdo->prepare('SELECT id, name FROM suppliers WHERE organization_id = ? AND is_active = 1 ORDER BY name'); $s->execute([$orgId]);
+        return ['categories' => $c->fetchAll(PDO::FETCH_ASSOC), 'units' => $this->pdo->query('SELECT id, name, symbol FROM units_of_measure ORDER BY name')->fetchAll(PDO::FETCH_ASSOC), 'suppliers' => $s->fetchAll(PDO::FETCH_ASSOC)];
+    }
+
+    // ---------------------------------------------------------------- product
+
+    /**
+     * Create (id = null) or update a product's own fields. Returns the product id.
+     * @param array<string,mixed> $d name, category_id, base_unit_id, sku, barcode, description, external_url, is_active
+     */
+    public function save(string $orgId, ?string $actor, ?string $id, array $d, string $ip = '', string $ua = ''): string
+    {
+        $name = trim((string)preg_replace('/\s+/u', ' ', (string)($d['name'] ?? '')));
+        if ($name === '' || mb_strlen($name, 'UTF-8') > 190) { throw new UserInputException(['products.error_name']); }
+        $st = $this->pdo->prepare('SELECT COUNT(*) FROM products WHERE organization_id = ? AND LOWER(name) = LOWER(?) AND id <> ?');
+        $st->execute([$orgId, $name, $id ?? '']);
+        if ((int)$st->fetchColumn() > 0) { throw new UserInputException(['products.error_name_taken']); }
+        $unit = (string)($d['base_unit_id'] ?? '');
+        $st = $this->pdo->prepare('SELECT COUNT(*) FROM units_of_measure WHERE id = ?'); $st->execute([$unit]);
+        if ((int)$st->fetchColumn() !== 1) { throw new UserInputException(['products.error_unit']); }
+        $cat = (string)($d['category_id'] ?? '');
+        if ($cat !== '') {
+            $st = $this->pdo->prepare('SELECT COUNT(*) FROM product_categories WHERE id = ? AND organization_id = ?'); $st->execute([$cat, $orgId]);
+            if ((int)$st->fetchColumn() !== 1) { throw new UserInputException(['products.error_category']); }
+        }
+        $clip = static fn(string $k, int $max): ?string => ($v = trim((string)($d[$k] ?? ''))) === '' ? null : (mb_strlen($v, 'UTF-8') > $max ? throw new UserInputException(['products.error_long']) : $v);
+        $sku = $clip('sku', 80); $barcode = $clip('barcode', 80); $desc = $clip('description', 2000); $url = $clip('external_url', 2048);
+        if ($url !== null && !preg_match('#^https?://#i', $url)) { throw new UserInputException(['products.error_url']); }
+        $active = !empty($d['is_active']) ? 1 : 0;
+        $new = ['name' => $name, 'category_id' => $cat === '' ? null : $cat, 'base_unit_id' => $unit, 'sku' => $sku, 'barcode' => $barcode, 'description' => $desc, 'external_url' => $url, 'is_active' => $active];
+
+        $this->pdo->beginTransaction();
+        try {
+            if ($id === null) {
+                $id = UserAdmin::uuid();
+                $this->pdo->prepare('INSERT INTO products (id, organization_id, category_id, base_unit_id, sku, name, description, barcode, external_url, is_active, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,NOW(),NOW())')
+                    ->execute([$id, $orgId, $new['category_id'], $unit, $sku, $name, $desc, $barcode, $url, $active]);
+                $this->audit($orgId, $actor, 'product.create', $id, null, $new, $ip, $ua);
+            } else {
+                $st = $this->pdo->prepare('SELECT category_id, base_unit_id, sku, name, description, barcode, external_url, is_active FROM products WHERE id = ? AND organization_id = ? FOR UPDATE');
+                $st->execute([$id, $orgId]);
+                $cur = $st->fetch(PDO::FETCH_ASSOC);
+                if (!$cur) { throw new UserInputException(['products.error_not_found']); }
+                $cur['is_active'] = (int)$cur['is_active'];
+                $changed = array_keys(array_filter($new, static fn($v, $k) => $cur[$k] !== $v, ARRAY_FILTER_USE_BOTH));
+                if ($changed !== []) {
+                    $this->pdo->prepare('UPDATE products SET category_id = ?, base_unit_id = ?, sku = ?, name = ?, description = ?, barcode = ?, external_url = ?, is_active = ?, updated_at = NOW() WHERE id = ? AND organization_id = ?')
+                        ->execute([$new['category_id'], $unit, $sku, $name, $desc, $barcode, $url, $active, $id, $orgId]);
+                    $this->audit($orgId, $actor, 'product.update', $id, array_intersect_key($cur, array_flip($changed)), array_intersect_key($new, array_flip($changed)), $ip, $ua);
+                }
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
+        return $id;
+    }
+
+    // ---------------------------------------------------------------- aliases
+
+    /** Replace the product's search aliases (what people type that is not the name). @param list<string> $aliases */
+    public function setAliases(string $orgId, ?string $actor, string $productId, array $aliases, string $ip = '', string $ua = ''): void
+    {
+        $clean = [];
+        foreach ($aliases as $a) {
+            $a = trim((string)preg_replace('/\s+/u', ' ', (string)$a));
+            if ($a === '') { continue; }
+            if (mb_strlen($a, 'UTF-8') > 190) { throw new UserInputException(['products.error_long']); }
+            $clean[ProductSearch::normalize($a)] ??= $a;
+        }
+        if (count($clean) > self::MAX_ALIASES) { throw new UserInputException(['products.error_aliases']); }
+        $this->pdo->beginTransaction();
+        try {
+            $before = $this->lockProduct($orgId, $productId, 'aliases');
+            $this->pdo->prepare('DELETE FROM product_search_aliases WHERE organization_id = ? AND product_id = ?')->execute([$orgId, $productId]);
+            $ins = $this->pdo->prepare('INSERT INTO product_search_aliases (id, organization_id, product_id, alias, normalized_alias, created_by_membership_id, created_at) VALUES (?,?,?,?,?,?,NOW())');
+            foreach ($clean as $norm => $a) { $ins->execute([UserAdmin::uuid(), $orgId, $productId, $a, $norm, $actor]); }
+            $this->audit($orgId, $actor, 'product.aliases', $productId, ['count' => $before], ['aliases' => array_values($clean)], $ip, $ua);
+            $this->pdo->commit();
+        } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
+    }
+
+    // ---------------------------------------------------------------- supplier links
+
+    /**
+     * Add or update links to suppliers; links are never deleted (untick "active" instead) and links not mentioned stay as they are.
+     * At most one active link per product may be preferred (the primary supplier).
+     * @param list<array{id?:string,supplier_id:string,order_unit_id:string,units_per_order_unit?:string,supplier_sku?:string,supplier_product_name?:string,is_preferred?:mixed,is_active?:mixed}> $rows
+     */
+    public function saveLinks(string $orgId, ?string $actor, string $productId, array $rows, string $ip = '', string $ua = ''): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $this->lockProduct($orgId, $productId);
+            $cur = $this->pdo->prepare('SELECT id, supplier_id FROM product_suppliers WHERE product_id = ? AND organization_id = ?');
+            $cur->execute([$productId, $orgId]);
+            $bySupplier = array_column($cur->fetchAll(PDO::FETCH_ASSOC), 'id', 'supplier_id');
+            $byId = array_flip($bySupplier);
+            $sup = $this->pdo->prepare('SELECT COUNT(*) FROM suppliers WHERE id = ? AND organization_id = ?');
+            $uni = $this->pdo->prepare('SELECT COUNT(*) FROM units_of_measure WHERE id = ?');
+            $seen = []; $prefer = null; $log = [];
+            foreach ($rows as $r) {
+                $sid = (string)($r['supplier_id'] ?? '');
+                if ($sid === '' && ($r['id'] ?? '') === '') { continue; } // empty "add" row
+                $id = (string)($r['id'] ?? '');
+                if ($id !== '') { if (!isset($byId[$id])) { throw new UserInputException(['products.error_link']); } $sid = $byId[$id]; }
+                $sup->execute([$sid, $orgId]); if ((int)$sup->fetchColumn() !== 1) { throw new UserInputException(['products.error_supplier']); }
+                $unit = (string)($r['order_unit_id'] ?? ''); $uni->execute([$unit]); if ((int)$uni->fetchColumn() !== 1) { throw new UserInputException(['products.error_unit']); }
+                $upo = str_replace(',', '.', trim((string)($r['units_per_order_unit'] ?? '1'))); if ($upo === '') { $upo = '1'; }
+                if (!preg_match('/^\d{1,9}(\.\d{1,6})?$/', $upo) || (float)$upo <= 0) { throw new UserInputException(['products.error_units_per']); }
+                if (isset($seen[$sid])) { throw new UserInputException(['products.error_link_dup']); }
+                $seen[$sid] = true;
+                $sku = mb_substr(trim((string)($r['supplier_sku'] ?? '')), 0, 100, 'UTF-8'); $nm = mb_substr(trim((string)($r['supplier_product_name'] ?? '')), 0, 190, 'UTF-8');
+                $active = !empty($r['is_active']) ? 1 : 0; $pref = (!empty($r['is_preferred']) && $active) ? 1 : 0;
+                if ($pref) { if ($prefer !== null) { throw new UserInputException(['products.error_preferred']); } $prefer = $sid; }
+                $row = [$unit, $upo, $sku === '' ? null : $sku, $nm === '' ? null : $nm, $pref, $active];
+                if (isset($bySupplier[$sid])) {
+                    $this->pdo->prepare('UPDATE product_suppliers SET order_unit_id = ?, units_per_order_unit = ?, supplier_sku = ?, supplier_product_name = ?, is_preferred = ?, is_active = ?, updated_at = NOW() WHERE id = ? AND organization_id = ?')
+                        ->execute(array_merge($row, [$bySupplier[$sid], $orgId]));
+                    $log[] = ['supplier_id' => $sid, 'preferred' => $pref, 'active' => $active];
+                } else {
+                    $this->pdo->prepare('INSERT INTO product_suppliers (id, organization_id, product_id, supplier_id, order_unit_id, units_per_order_unit, supplier_sku, supplier_product_name, is_preferred, is_active, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,NOW(),NOW())')
+                        ->execute([UserAdmin::uuid(), $orgId, $productId, $sid, $unit, $upo, $row[2], $row[3], $pref, $active]);
+                    $log[] = ['supplier_id' => $sid, 'preferred' => $pref, 'active' => $active, 'added' => true];
+                }
+            }
+            if ($prefer !== null) { // the primary supplier is exclusive; links not mentioned in the form lose the mark
+                $this->pdo->prepare('UPDATE product_suppliers SET is_preferred = 0, updated_at = NOW() WHERE organization_id = ? AND product_id = ? AND supplier_id <> ? AND is_preferred = 1')->execute([$orgId, $productId, $prefer]);
+            }
+            if ($log !== []) { $this->audit($orgId, $actor, 'product.links', $productId, null, ['links' => $log], $ip, $ua); }
+            $this->pdo->commit();
+        } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
+    }
+
+    // ---------------------------------------------------------------- picture
+
+    /**
+     * Replace the product picture with an uploaded one (the old file is kept on disk: it may be PROCURA's original).
+     * @param array $field the $_FILES entry
+     */
+    public function setImage(string $orgId, ?string $actor, string $productId, array $field, bool $requireUploaded = true, string $ip = '', string $ua = ''): void
+    {
+        if ($this->find($orgId, $productId) === null) { throw new UserInputException(['products.error_not_found']); }
+        $err = (int)($field['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($err === UPLOAD_ERR_NO_FILE) { throw new UserInputException(['products.error_image_none']); }
+        if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) { throw new UserInputException(['products.error_image_size']); }
+        if ($err !== UPLOAD_ERR_OK || ($requireUploaded && !is_uploaded_file((string)$field['tmp_name']))) { throw new UserInputException(['products.error_image_upload']); }
+        $r = ImageEncoder::encode((string)$field['tmp_name'], $this->storageDir . '/product-images', self::IMAGE_SIDE, 85, 20 * 1024 * 1024, 'products.error_image_type', 'products.error_image_size', 'products.error_image_upload');
+        try {
+            $this->pdo->beginTransaction();
+            $this->lockProduct($orgId, $productId);
+            $st = $this->pdo->prepare('SELECT image_path FROM products WHERE id = ?'); $st->execute([$productId]);
+            $old = (string)$st->fetchColumn();
+            $this->pdo->prepare('UPDATE products SET image_path = ?, updated_at = NOW() WHERE id = ? AND organization_id = ?')->execute([$r['file'], $productId, $orgId]);
+            $this->audit($orgId, $actor, 'product.image', $productId, ['image' => $old === '' ? null : $old], ['image' => $r['file']], $ip, $ua);
+            $this->pdo->commit();
+        } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } @unlink($this->storageDir . '/product-images/' . $r['file']); throw $e; }
+    }
+
+    // ---------------------------------------------------------------- categories
+
+    /** @return list<array{id:string,name:string,parent_id:?string,is_active:int,products:int}> */
+    public function categories(string $orgId): array
+    {
+        $st = $this->pdo->prepare('SELECT c.id, c.name, c.parent_id, c.is_active, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.organization_id = c.organization_id) AS products
+                                     FROM product_categories c WHERE c.organization_id = ? ORDER BY c.is_active DESC, c.name');
+        $st->execute([$orgId]);
+        return array_map(static fn($r) => ['id' => $r['id'], 'name' => $r['name'], 'parent_id' => $r['parent_id'], 'is_active' => (int)$r['is_active'], 'products' => (int)$r['products']], $st->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** Create (id = null) or update a product group: name (unique in the organisation), parent (no cycles), active. Groups are never deleted. */
+    public function saveCategory(string $orgId, ?string $actor, ?string $id, string $name, ?string $parentId, bool $active, string $ip = '', string $ua = ''): string
+    {
+        $name = trim((string)preg_replace('/\s+/u', ' ', $name));
+        if ($name === '' || mb_strlen($name, 'UTF-8') > 120) { throw new UserInputException(['products.error_cat_name']); }
+        $st = $this->pdo->prepare('SELECT COUNT(*) FROM product_categories WHERE organization_id = ? AND LOWER(name) = LOWER(?) AND id <> ?');
+        $st->execute([$orgId, $name, $id ?? '']);
+        if ((int)$st->fetchColumn() > 0) { throw new UserInputException(['products.error_cat_taken']); }
+        $parentId = ($parentId === null || $parentId === '') ? null : $parentId;
+        $all = array_column($this->categories($orgId), 'parent_id', 'id');
+        if ($parentId !== null) {
+            if (!array_key_exists($parentId, $all)) { throw new UserInputException(['products.error_category']); }
+            for ($p = $parentId, $n = 0; $p !== null && $n < 100; $p = $all[$p] ?? null, $n++) { if ($id !== null && $p === $id) { throw new UserInputException(['products.error_cat_cycle']); } }
+        }
+        $this->pdo->beginTransaction();
+        try {
+            if ($id === null) {
+                $id = UserAdmin::uuid();
+                $this->pdo->prepare('INSERT INTO product_categories (id, organization_id, name, parent_id, is_active, created_at) VALUES (?,?,?,?,?,NOW())')->execute([$id, $orgId, $name, $parentId, $active ? 1 : 0]);
+                $this->audit($orgId, $actor, 'category.create', $id, null, ['name' => $name, 'parent_id' => $parentId, 'is_active' => $active], $ip, $ua);
+            } else {
+                $st = $this->pdo->prepare('SELECT name, parent_id, is_active FROM product_categories WHERE id = ? AND organization_id = ? FOR UPDATE'); $st->execute([$id, $orgId]);
+                $cur = $st->fetch(PDO::FETCH_ASSOC);
+                if (!$cur) { throw new UserInputException(['products.error_category']); }
+                $new = ['name' => $name, 'parent_id' => $parentId, 'is_active' => $active ? 1 : 0]; $cur['is_active'] = (int)$cur['is_active'];
+                if ($cur !== $new) {
+                    $this->pdo->prepare('UPDATE product_categories SET name = ?, parent_id = ?, is_active = ? WHERE id = ? AND organization_id = ?')->execute([$name, $parentId, $active ? 1 : 0, $id, $orgId]);
+                    $this->audit($orgId, $actor, 'category.update', $id, $cur, $new, $ip, $ua);
+                }
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
+        return $id;
+    }
+
+    // ---------------------------------------------------------------- internals
+
+    /** Locks the product row; returns the alias count when $what = 'aliases'. */
+    private function lockProduct(string $orgId, string $productId, string $what = ''): int
+    {
+        $st = $this->pdo->prepare('SELECT id FROM products WHERE id = ? AND organization_id = ? FOR UPDATE'); $st->execute([$productId, $orgId]);
+        if ($st->fetchColumn() === false) { throw new UserInputException(['products.error_not_found']); }
+        if ($what !== 'aliases') { return 0; }
+        $st = $this->pdo->prepare('SELECT COUNT(*) FROM product_search_aliases WHERE organization_id = ? AND product_id = ?'); $st->execute([$orgId, $productId]);
+        return (int)$st->fetchColumn();
+    }
+
+    private function audit(string $orgId, ?string $actor, string $action, string $entityId, ?array $before, ?array $after, string $ip, string $ua): void
+    {
+        $this->pdo->prepare('INSERT INTO audit_logs (id, organization_id, actor_membership_id, action, entity_type, entity_id, before_data, after_data, ip_address, user_agent, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,NOW())')
+            ->execute([UserAdmin::uuid(), $orgId, $actor, $action, str_starts_with($action, 'category') ? 'product_category' : 'product', $entityId,
+                $before === null ? null : json_encode($before, JSON_UNESCAPED_UNICODE), $after === null ? null : json_encode($after, JSON_UNESCAPED_UNICODE),
+                $ip === '' ? null : substr($ip, 0, 45), $ua === '' ? null : substr($ua, 0, 500)]);
+    }
+}

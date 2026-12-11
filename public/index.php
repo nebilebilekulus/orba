@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 use Orba\Core\{Auth, Config, Csrf, Db, I18n, Session};
-use Orba\Http\{AccountController, CatalogController, NeedController, NeedSettingsController, OrderController, ReceivingController, RoleController, Router, SupplierController, UserController, View};
+use Orba\Http\{AccountController, CatalogController, NeedController, NeedSettingsController, OrderController, ProductController, ReceivingController, RoleController, Router, SupplierController, UserController, View};
 use Orba\Infra\{MailProbe, Migrator, ProcuraCompare, ProcuraImporter};
 
 $root = dirname(__DIR__);
@@ -64,6 +64,16 @@ $r->post('/users/{id}', static fn(array $p) => UserController::update($p));
 $r->post('/users/{id}/reset', static fn(array $p) => UserController::reset($p));
 $r->post('/users/{id}/deactivate', static fn(array $p) => UserController::setActive($p, false));
 $r->post('/users/{id}/activate', static fn(array $p) => UserController::setActive($p, true));
+$r->get('/products', static fn() => ProductController::index());
+$r->get('/products/new', static fn() => ProductController::create());
+$r->post('/products', static fn() => ProductController::store());
+$r->get('/products/{id}', static fn(array $p) => ProductController::edit($p));
+$r->post('/products/{id}', static fn(array $p) => ProductController::update($p));
+$r->post('/products/{id}/aliases', static fn(array $p) => ProductController::aliases($p));
+$r->post('/products/{id}/links', static fn(array $p) => ProductController::links($p));
+$r->post('/products/{id}/image', static fn(array $p) => ProductController::image($p));
+$r->get('/categories', static fn() => ProductController::categories());
+$r->post('/categories', static fn() => ProductController::saveCategories());
 $r->get('/roles', static fn() => RoleController::index());
 $r->get('/roles/new', static fn() => RoleController::create());
 $r->post('/roles', static fn() => RoleController::store());

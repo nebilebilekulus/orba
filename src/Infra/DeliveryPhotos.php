@@ -20,6 +20,7 @@ final class DeliveryPhotos
     public function __construct(private PDO $pdo, private string $storageDir)
     {
         class_exists(UserAdmin::class);
+        class_exists(ImageEncoder::class);
     }
 
     /** "off" | "recommended" | "required" for a receiving location. */
@@ -89,33 +90,7 @@ final class DeliveryPhotos
     /** @return array{file:string,bytes:int,width:int,height:int} */
     private function encode(string $orgId, string $tmp): array
     {
-        if (!function_exists('imagecreatetruecolor')) { throw new UserInputException(['receiving.error_photo_upload']); }
-        if (!is_file($tmp) || filesize($tmp) > self::MAX_BYTES) { throw new UserInputException(['receiving.error_photo_size']); }
-        $info = @getimagesize($tmp);
-        $type = $info[2] ?? 0;
-        $img = match ($type) {
-            IMAGETYPE_JPEG => @imagecreatefromjpeg($tmp),
-            IMAGETYPE_PNG => @imagecreatefrompng($tmp),
-            IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($tmp) : false,
-            default => false,
-        };
-        if (!$img) { throw new UserInputException(['receiving.error_photo_type']); }
-        if ($type === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
-            $o = (int)(@exif_read_data($tmp)['Orientation'] ?? 1);
-            $angle = [3 => 180, 6 => -90, 8 => 90][$o] ?? 0;
-            if ($angle !== 0 && ($rot = imagerotate($img, $angle, 0))) { $img = $rot; }
-        }
-        [$w, $h] = [imagesx($img), imagesy($img)];
-        $scale = min(1.0, self::MAX_SIDE / max($w, $h));
-        $tw = max(1, (int)round($w * $scale)); $th = max(1, (int)round($h * $scale));
-        $out = imagecreatetruecolor($tw, $th);
-        imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255)); // flatten transparency onto white
-        imagecopyresampled($out, $img, 0, 0, 0, 0, $tw, $th, $w, $h);
-        $dir = $this->dir($orgId);
-        if (!is_dir($dir) && !@mkdir($dir, 0750, true) && !is_dir($dir)) { throw new UserInputException(['receiving.error_photo_upload']); }
-        $file = bin2hex(random_bytes(16)) . '.jpg';
-        if (!@imagejpeg($out, $dir . '/' . $file, 82)) { throw new UserInputException(['receiving.error_photo_upload']); }
-        return ['file' => $file, 'bytes' => (int)filesize($dir . '/' . $file), 'width' => $tw, 'height' => $th];
+        return ImageEncoder::encode($tmp, $this->dir($orgId), self::MAX_SIDE, 82, self::MAX_BYTES, 'receiving.error_photo_type', 'receiving.error_photo_size', 'receiving.error_photo_upload');
     }
 
     /** Insert the rows for stored files (call inside the caller's transaction when there is one). @param list<array{file:string,bytes:int,width:int,height:int}> $photos */

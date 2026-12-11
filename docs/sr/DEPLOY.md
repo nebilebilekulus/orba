@@ -42,3 +42,6 @@ Otpremi izmenjene fajlove, zatim kao Super Admin → backup → *Primeni migraci
 
 ## Ažuriranje 10: fotografija otpremnice (traži migraciju 0009)
 Otpremi izmenjene fajlove, zatim kao Super Admin → backup → *Primeni migracije* (0009: tabele `delivery_photos`, `receiving_settings`). Fotografije idu u `storage/delivery-photos/` (pravi se samo; mora biti upisiv i nejavan). Podrazumevano pravilo je „preporučeno“; menja se u *Podešavanja → Fotografija otpremnice pri prijemu*. Ograničenje veličine određuje hosting (`upload_max_filesize`, `post_max_size`); prevelika slika daje jasnu poruku i ništa se ne čuva.
+
+## Ažuriranje 11: administracija proizvoda (bez migracije)
+Otpremi izmenjene fajlove (bez migracije). Nova stavka menija *Proizvodi* (ko ima `catalog.manage`): lista sa pretragom, novi/izmena proizvoda, alias-i, veze sa dobavljačima sa glavnim dobavljačem, slika i *Grupe proizvoda*. Ništa se ne briše, samo deaktivira; svaka izmena je u audit logu. Pre prvih većih izmena kataloga napravi backup baze.
