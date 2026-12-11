@@ -1,0 +1,29 @@
+# Uloge i dozvole
+
+[English](../en/ROLES.md) · Status: **implementirano i testirano (probna MariaDB + HTTP provera); još nije potvrđeno u produkciji**
+
+Administrator pravi uloge i bira im dozvole; uloge se potom dodeljuju korisnicima na stranici *Korisnici*. Nova tabela nije potrebna: koriste se `roles`, `role_permissions`, `permissions` iz PROCURA šeme.
+
+## Činjenice iz žive PROCURA baze (samo zbirni podaci)
+- 24 dozvole (`permissions` je zajednička tabela, bez organizacije), grupisane po prefiksu: `audit`, `catalog`, `dashboard`, `delivery`, `financial`, `organization`, `purchase_order`, `reports`, `requisition`, `roles`, `supplier`, `users`.
+- Sistemske uloge: `employee` (6 dozvola), `location_manager` (11), `procurement` (14), `org_admin` (20). Dozvolu `roles.manage` ima samo `org_admin`.
+- Dozvole se proveravaju pri svakom zahtevu (nema keširanja), pa izmena važi odmah.
+
+## Pravila
+| Oznaka | Pravilo |
+|---|---|
+| RL-01 | `/roles*` traži dozvolu `roles.manage` (Super Admin uvek prolazi). Stavka menija *Uloge* se vidi samo njima. |
+| RL-02 | Nova uloga: naziv je obavezan (najviše 100 znakova) i jedinstven u organizaciji bez razlike u veličini slova. Šifra se pravi sama iz naziva (mala slova, bez dijakritika, `_` umesto razmaka; „Menadžment“ → `menadzment`) i dobija sufiks `_2`, `_3` ako je zauzeta. Šifra se kasnije ne menja. |
+| RL-03 | Bez podizanja ovlašćenja: ko nije Super Admin, može da **dodeli i ukloni samo dozvole koje i sam ima** (preko uloge ili direktno). Ostale se prikazuju zaključane i ostaju kakve jesu. |
+| RL-04 | „Kopiraj“ otvara obrazac za novu ulogu sa dozvolama već štikliranim po izabranoj ulozi; ništa se ne snima dok administrator ne potvrdi. |
+| RL-05 | Zaštita od zaključavanja: uloga `org_admin` uvek zadržava `roles.manage` i `users.manage`, bez obzira na štikliranje. |
+| RL-06 | Uloge se **ne brišu** (ni sistemske ni sopstvene). Naziv i dozvole se menjaju. Deaktivacija uloga nije napravljena (traži kolonu; otvoreno). |
+| RL-07 | Izmena važi od sledećeg zahteva svakog korisnika sa tom ulogom. |
+| RL-08 | Pravljenje i izmena upisuju `audit_logs` (`role.create`, `role.update`: ko, naziv i spisak dozvola pre i posle, IP, agent). |
+| RL-09 | Lista uloga pokazuje vrstu (sistemska/sopstvena), broj aktivnih korisnika i broj dozvola. |
+| RL-10 | Uloge su vezane za organizaciju; uloga druge organizacije se ne vidi ni ne menja (404). Naziv dozvole se prikazuje na jeziku korisnika (`perm.*`), a ako prevoda nema, prikazuje se opis iz baze. |
+
+## Otvoreno
+- Deaktivacija uloga (bez brisanja) i razlog zašto je uloga prestala da se koristi.
+- Oznaka „ograničena uloga“ i veza proizvod–uloga (vidljivost kataloga) dolaze sa trebovanjima (R-05).
+- Nepalski prevod naziva dozvola: administratorski ekrani ostaju na engleskom kad se izabere nepalski.

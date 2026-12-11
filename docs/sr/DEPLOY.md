@@ -24,3 +24,6 @@ Otpremiti izmenjene fajlove preko istih putanja (File Manager → Upload → Ext
 1. Otpremiti izmenjene fajlove (File Manager → Upload → Extract). Nova stavka menija: *Brza pretraga*.
 2. **Sličice:** u bazi je samo ime fajla (`products.image_path`), same slike nisu uvezene. Da bi se sličice videle, sadržaj direktorijuma `storage/product-images/` iz PROCURE kopirati u `storage/product-images/` u ORBA (van javnog direktorijuma; isti nazivi fajlova). Bez toga pretraga radi, a umesto slike je prazan okvir. Smanjene kopije (96 px) ORBA sama pravi u `storage/cache/` (traži PHP ekstenziju GD; bez nje se prikazuje original).
 3. Provera: *Brza pretraga* → ukucati dva slova poznatog proizvoda.
+
+## Ažuriranje 5: uloge (bez migracije)
+Otpremiti izmenjene fajlove (File Manager → Upload → Extract). Nova stavka menija *Uloge* (vidi se samo ko ima `roles.manage`). Prva radnja: *Uloge → Nova uloga* → naziv „Management“ → izabrati dozvole (ili *Kopiraj* kod `location_manager` pa dopuniti) → *Napravi ulogu*; zatim je dodeliti korisnicima na stranici *Korisnici*. Vidi `docs/sr/ROLES.md`.
