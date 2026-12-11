@@ -10,6 +10,7 @@
 <?php if (\Orba\Core\Auth::can('purchase_order.manage')): $__c = (new \Orba\Infra\Ordering(\Orba\Core\Db::pdo()))->count($u['organization_id'], \Orba\Core\Auth::isSuperAdmin() ? null : \Orba\Infra\LocationAccess::ids(\Orba\Core\Db::pdo(), $u['organization_id'], $u['membership_id'])); ?><li><a href="/orders" <?= $active === 'orders' ? 'aria-current="page"' : '' ?>><?= e(t('nav.orders')) ?><?= $__c > 0 ? ' <span class="badge">' . (int)$__c . '</span>' : '' ?></a></li><?php endif; ?>
 <?php if (\Orba\Core\Auth::can('delivery.receive')): ?><li><a href="/receiving" <?= $active === 'receiving' ? 'aria-current="page"' : '' ?>><?= e(t('nav.receiving')) ?></a></li><?php endif; ?>
 <?php if (\Orba\Core\Auth::can('organization.manage')): ?><li><a href="/settings/needs" <?= $active === 'settings' ? 'aria-current="page"' : '' ?>><?= e(t('nav.settings')) ?></a></li><?php endif; ?>
+<?php if (\Orba\Core\Auth::can('catalog.manage')): ?><li><a href="/products" <?= $active === 'products' ? 'aria-current="page"' : '' ?>><?= e(t('nav.products')) ?></a></li><?php endif; ?>
 <?php if (\Orba\Core\Auth::can('supplier.manage')): ?><li><a href="/suppliers" <?= $active === 'suppliers' ? 'aria-current="page"' : '' ?>><?= e(t('nav.suppliers')) ?></a></li><?php endif; ?>
 <li><a href="/catalog/quick" <?= $active === 'quick' ? 'aria-current="page"' : '' ?>><?= e(t('nav.quick')) ?></a></li>
 <?php if (\Orba\Core\Auth::can('users.manage')): ?><li><a href="/users" <?= $active === 'users' ? 'aria-current="page"' : '' ?>><?= e(t('nav.users')) ?></a></li><?php endif; ?>

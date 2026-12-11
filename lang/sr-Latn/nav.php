@@ -17,4 +17,5 @@ return [
     'nav.suppliers' => 'Dobavljači',
     'nav.compare' => 'Poređenje sa PROCUROM',
     'nav.logout' => 'Odjava',
+    'nav.products' => 'Proizvodi',
 ];

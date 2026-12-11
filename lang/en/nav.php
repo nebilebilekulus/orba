@@ -17,4 +17,5 @@ return [
     'nav.suppliers' => 'Suppliers',
     'nav.compare' => 'Compare with PROCURA',
     'nav.logout' => 'Sign out',
+    'nav.products' => 'Products',
 ];

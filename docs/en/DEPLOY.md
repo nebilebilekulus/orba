@@ -42,3 +42,6 @@ Upload the changed files, then as Super Admin → backup → *Apply migrations* 
 
 ## Update 10: delivery-note photo (needs migration 0009)
 Upload the changed files, then as Super Admin → backup → *Apply migrations* (0009: tables `delivery_photos`, `receiving_settings`). Photos are stored in `storage/delivery-photos/` (created automatically; it must be writable and not public). Default policy is "recommended"; change it under *Settings → Delivery-note photo at receipt*. Upload limit is set by the hosting (`upload_max_filesize`, `post_max_size`); an oversize photo gives a clear message and nothing is saved.
+
+## Update 11: product administration (no migration)
+Upload the changed files (no migration). New menu item *Products* (holders of `catalog.manage`): list with search, new/edit product, aliases, supplier links with the primary supplier, picture, and *Product groups*. Nothing is deleted, only deactivated; every change is in the audit log. Take a database backup before the first bulk edits of the catalogue.

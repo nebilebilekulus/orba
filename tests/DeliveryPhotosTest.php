@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // php tests/DeliveryPhotosTest.php  (needs scratch MariaDB and the GD extension; see MigratorTest for env vars)
-foreach (['Infra/Migrator', 'Infra/MailTransport', 'Infra/MailQueue', 'Core/I18n', 'Core/PasswordPolicy', 'Infra/UserAdmin', 'Infra/Needs', 'Infra/Receiving', 'Infra/DeliveryPhotos'] as $f) { require __DIR__ . "/../src/$f.php"; }
+foreach (['Infra/Migrator', 'Infra/MailTransport', 'Infra/MailQueue', 'Core/I18n', 'Core/PasswordPolicy', 'Infra/UserAdmin', 'Infra/Needs', 'Infra/Receiving', 'Infra/ImageEncoder', 'Infra/DeliveryPhotos'] as $f) { require __DIR__ . "/../src/$f.php"; }
 
 use Orba\Infra\{DeliveryPhotos, Migrator, Receiving, UserInputException};
 
