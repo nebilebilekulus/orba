@@ -47,12 +47,13 @@ final class Receiving
     public function lines(string $orgId, string $poId): array
     {
         $st = $this->pdo->prepare('SELECT poi.id, p.name AS product, u.symbol AS unit, poi.quantity AS ordered,
-                    COALESCE((SELECT SUM(di.received_quantity) FROM delivery_items di WHERE di.purchase_order_item_id = poi.id), 0) AS got
+                    COALESCE((SELECT SUM(di.received_quantity) FROM delivery_items di WHERE di.purchase_order_item_id = poi.id), 0) AS got,
+                    COALESCE((SELECT pa.for_resale FROM product_attributes pa WHERE pa.product_id = poi.product_id AND pa.organization_id = poi.organization_id), 0) AS resale
                FROM purchase_order_items poi JOIN products p ON p.id = poi.product_id JOIN units_of_measure u ON u.id = poi.unit_id
               WHERE poi.purchase_order_id = ? AND poi.organization_id = ? ORDER BY p.name');
         $st->execute([$poId, $orgId]);
         return array_map(static fn($r) => ['id' => $r['id'], 'product' => $r['product'], 'unit' => $r['unit'], 'ordered' => (string)(float)$r['ordered'], 'got' => (string)(float)$r['got'],
-            'remaining' => (string)max(0.0, round((float)$r['ordered'] - (float)$r['got'], 4))], $st->fetchAll(PDO::FETCH_ASSOC));
+            'remaining' => (string)max(0.0, round((float)$r['ordered'] - (float)$r['got'], 4)), 'resale' => (int)$r['resale'] === 1], $st->fetchAll(PDO::FETCH_ASSOC));
     }
 
     /**
@@ -62,7 +63,7 @@ final class Receiving
      * @param list<array{file:string,bytes:int,width:int,height:int}> $photos already stored files (DeliveryPhotos::store); the caller discards them when the receipt is a duplicate or fails
      * @return array{delivery_id:string,closed:bool,duplicate:bool,photos:int}
      */
-    public function receive(string $orgId, string $actor, string $poId, string $locationId, ?string $deliveryNumber, array $received, array $notes, bool $closeRemainder, array $allowedLocations, string $idemKey, array $photos = [], string $photoPolicy = 'off'): array
+    public function receive(string $orgId, string $actor, string $poId, string $locationId, ?string $deliveryNumber, array $received, array $notes, bool $closeRemainder, array $allowedLocations, string $idemKey, array $photos = [], string $photoPolicy = 'off', bool $resaleConfirmed = false): array
     {
         if (!in_array($locationId, $allowedLocations, true)) { throw new UserInputException(['receiving.error_location']); }
         $fp = hash('sha256', $poId . '|' . $actor . '|' . $idemKey);
@@ -97,12 +98,20 @@ final class Receiving
                 $any = $any || $q > self::EPS;
             }
             if ($plan === []) { throw new UserInputException(['receiving.error_state']); }
+            // R-10: goods for resale need an explicit extra confirmation when any of them arrives
+            $resale = [];
+            foreach ($this->lines($orgId, $poId) as $l) { if ($l['resale'] && isset($plan[$l['id']]) && $plan[$l['id']]['q'] > self::EPS) { $resale[] = $l['product']; } }
+            if ($resale !== [] && !$resaleConfirmed) { throw new UserInputException(['receiving.error_resale']); }
             if (!$any && !$closeRemainder) { throw new UserInputException(['receiving.error_empty']); }
 
             $delId = UserAdmin::uuid();
             $this->pdo->prepare('INSERT INTO deliveries (id, organization_id, purchase_order_id, delivery_number, idempotency_key, request_fingerprint, received_at, received_at_location_id, received_by_membership_id, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW(), ?, ?, NOW())')
                 ->execute([$delId, $orgId, $poId, $number === '' ? null : $number, $fp, $fp, $locationId, $actor]);
             (new DeliveryPhotos($this->pdo, ''))->attach($orgId, $delId, $actor, $photos);
+            if ($resale !== []) {
+                $this->pdo->prepare('INSERT INTO audit_logs (id, organization_id, actor_membership_id, action, entity_type, entity_id, before_data, after_data, created_at) VALUES (?,?,?,?,?,?,NULL,?,NOW())')
+                    ->execute([UserAdmin::uuid(), $orgId, $actor, 'delivery.resale_confirmed', 'delivery', $delId, json_encode(['products' => $resale], JSON_UNESCAPED_UNICODE)]);
+            }
             $unitOf = $this->pdo->prepare('SELECT unit_id FROM purchase_order_items WHERE id = ?');
             $insDi = $this->pdo->prepare('INSERT INTO delivery_items (id, organization_id, delivery_id, purchase_order_item_id, received_quantity, unit_id, discrepancy_note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())');
             $allocs = $this->pdo->prepare('SELECT a.id, a.requisition_item_id, a.allocated_quantity, ri.status, ri.product_id, r.location_id,

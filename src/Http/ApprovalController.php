@@ -29,6 +29,7 @@ final class ApprovalController
         $approve = ($_POST['decision'] ?? '') === 'approve';
         try {
             $n = $ap->decide($u['organization_id'], $u['membership_id'], Auth::isSuperAdmin(), (string)($p['id'] ?? ''), $approve, (string)($_POST['reason'] ?? ''));
+            $ap->notifyDecided($u['organization_id'], (string)($p['id'] ?? ''), $approve, trim((string)($_POST['reason'] ?? '')));
             Session::flash('done', t($approve ? 'approvals.approved' : 'approvals.rejected', ['n' => $n]));
         } catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
         View::redirect('/approvals');

@@ -53,7 +53,7 @@ final class ReceivingController
             $stored = $ph->store($org, (array)($_FILES['photo'] ?? []));
             $policy = $ph->policy($org, $loc);
             $r = (new Receiving($pdo))->receive($org, $u['membership_id'], (string)($p['id'] ?? ''), $loc, trim((string)($_POST['delivery_number'] ?? '')) ?: null,
-                $rec, $notes, !$asIs && !empty($_POST['close_remainder']), $allowed, (string)($_POST['idem'] ?? ''), $stored, $policy);
+                $rec, $notes, !$asIs && !empty($_POST['close_remainder']), $allowed, (string)($_POST['idem'] ?? ''), $stored, $policy, !empty($_POST['resale_ok']));
             if ($r['duplicate']) { $ph->discard($stored, $org); }
             Session::flash('done', t($r['closed'] ? 'receiving.done_closed' : 'receiving.done_partial'));
             if ($policy === 'recommended' && $stored === [] && !$r['duplicate']) { Session::flash('warn', t('receiving.warn_no_photo')); }

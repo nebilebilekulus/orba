@@ -20,6 +20,5 @@ Meni *Proizvodi* (dozvola `catalog.manage`). Stranice: `/products` (lista), `/pr
 | PR-11 | Okvirna cena (opciona, pozitivna, dve decimale) i oznaka „za dalju prodaju“ čuvaju se u `product_attributes`, uz audit red samo kad se vrednost promeni. |
 
 ## Još nije građeno
-- Korišćenje oznake „za dalju prodaju“: dodatna potvrda pri prijemu (R-10) još nije građena.
 - Masovni uvoz i spajanje duplikata proizvoda.
 - Prevedeni nazivi se menjaju na postojećem ekranu prevoda.

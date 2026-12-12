@@ -98,6 +98,17 @@ check('recent lists 3 receipts, newest first, with photo ids', count($list) === 
 check('recent honours location scope', count($ph->recent('o1', ['l1'])) === 3 && $ph->recent('o1', ['l2']) === [] && $ph->recent('o1', []) === []);
 check('recent shows who received it and the supplier', $list[0]['receiver'] === 'Ana' && $list[0]['supplier'] === 'Alfa');
 
+// ---- goods for resale need a confirmation (R-10)
+$po('D'); $po('E');
+$pdo->exec("INSERT INTO product_attributes (organization_id, product_id, indicative_price, for_resale, updated_at) VALUES ('o1','p1',NULL,1,NOW())");
+check('lines carry the resale flag', $r->lines('o1', 'D')[0]['resale'] === true);
+check('resale goods without confirmation: refused, nothing recorded', err(fn() => $r->receive('o1', 'mA', 'D', 'l1', null, [], [], false, ['l1'], 'kD1')) === ['receiving.error_resale'] && $one("SELECT status FROM purchase_orders WHERE id='D'") === 'ordered' && (int)$one("SELECT COUNT(*) FROM deliveries WHERE purchase_order_id='D'") === 0);
+$rd = $r->receive('o1', 'mA', 'D', 'l1', null, [], [], false, ['l1'], 'kD2', [], 'off', true);
+check('with the confirmation it is received and audited', $rd['closed'] === true && (int)$one("SELECT COUNT(*) FROM audit_logs WHERE action='delivery.resale_confirmed' AND entity_id=?", [$rd['delivery_id']]) === 1);
+$pdo->exec("UPDATE product_attributes SET for_resale = 0");
+$re = $r->receive('o1', 'mA', 'E', 'l1', null, [], [], false, ['l1'], 'kE1', [], 'off');
+check('ordinary goods need no confirmation and leave no audit row', $re['closed'] === true && (int)$one("SELECT COUNT(*) FROM audit_logs WHERE action='delivery.resale_confirmed'") === 1);
+
 array_map('unlink', glob("$tmp/storage/delivery-photos/o1/*") ?: []);
 echo $fail === 0 ? "\nALL OK\n" : "\n$fail FAILED\n";
 exit($fail === 0 ? 0 : 1);

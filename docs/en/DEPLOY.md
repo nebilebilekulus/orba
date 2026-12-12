@@ -51,3 +51,6 @@ Upload the changed files. *Products*: picture per row, filter by supplier and "n
 
 ## Update 13: approving needs (migration 0010)
 Upload the changed files, then as Super Admin → backup → *Apply migrations* (0010: `product_attributes`, `approval_rules`). Nothing changes until the rule is switched on: *Settings → Approving needs* (switch, optional threshold, who approves). Enter indicative prices on the product form (*Indicative price and resale*); a product without a price counts as 0 in the basket value.
+
+## Update 14: resale confirmation, approval e-mails (no migration)
+Upload the changed files. Goods marked "for resale" (product form) now show a tag at *Receiving* and need the confirmation tick. When approval is on, the approver gets an e-mail for each waiting basket and the requester one for the decision; each user can switch these off in *My account*. E-mail leaves through the queue, so `tools/cron.php` must be running.

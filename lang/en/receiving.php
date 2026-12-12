@@ -34,4 +34,7 @@ return [
     'receiving.error_photo_upload' => 'Uploading the photo failed. Try again.',
     'receiving.error_photo_many' => 'At most 3 photos per receipt.',
     'receiving.error_photo_none' => 'Choose at least one photo.',
+    'receiving.resale_tag' => 'for resale',
+    'receiving.resale_confirm' => 'I confirm the goods for resale were checked (quantity, condition, expiry).',
+    'receiving.error_resale' => 'Goods for resale need a confirmation: tick that they were checked.',
 ];

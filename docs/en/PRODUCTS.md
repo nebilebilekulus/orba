@@ -20,6 +20,5 @@ Menu *Products* (permission `catalog.manage`). Pages: `/products` (list), `/prod
 | PR-11 | The indicative price (optional, positive, two decimals) and the "for resale" mark are kept in `product_attributes`, with an audit row only when a value changes. |
 
 ## Not built yet
-- Using the "for resale" mark: the extra confirmation at receipt (R-10) is not built yet.
 - Bulk import and merging duplicate products.
 - Translated names are edited on the existing translations screen.

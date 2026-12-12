@@ -51,3 +51,6 @@ Otpremi izmenjene fajlove. *Proizvodi*: slika uz svaki red, filter po dobavljač
 
 ## Ažuriranje 13: odobravanje potreba (migracija 0010)
 Otpremi izmenjene fajlove, zatim kao Super Admin → backup → *Primeni migracije* (0010: `product_attributes`, `approval_rules`). Ništa se ne menja dok se pravilo ne uključi: *Podešavanja → Odobravanje potreba* (prekidač, opcioni prag, ko odobrava). Okvirne cene se unose na obrascu proizvoda (*Okvirna cena i prodaja*); proizvod bez cene u vrednosti korpe računa se kao 0.
+
+## Ažuriranje 14: potvrda za robu za prodaju, e-mailovi o odobravanju (bez migracije)
+Otpremi izmenjene fajlove. Roba označena „za dalju prodaju“ (obrazac proizvoda) dobija oznaku na *Prijemu robe* i traži štiklu potvrde. Kad je odobravanje uključeno, odobravalac dobija e-mail za svaku korpu koja čeka, a podnosilac za odluku; svako može da ih isključi u *Moj nalog*. E-mail ide kroz red, pa `tools/cron.php` mora da radi.

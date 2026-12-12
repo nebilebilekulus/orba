@@ -24,4 +24,10 @@ return [
     'approvals.error_forbidden' => 'Nemaš pravo da odlučuješ o odobrenjima.',
     'approvals.error_reason' => 'Unesi razlog odbijanja.',
     'approvals.error_done' => 'Ova korpa više ne čeka odobrenje.',
+    'approvals.mail_waiting_subject' => 'ORBA: korpa čeka tvoje odobrenje',
+    'approvals.mail_waiting_body' => '{who} je poslao/la potrebe procenjene na {total}. Odobri ili odbij u ORBA, stavka Odobravanja.',
+    'approvals.mail_approved_subject' => 'ORBA: tvoje potrebe su odobrene',
+    'approvals.mail_approved_body' => 'Tvoje potrebe su odobrene i idu na poručivanje.',
+    'approvals.mail_rejected_subject' => 'ORBA: tvoje potrebe su odbijene',
+    'approvals.mail_rejected_body' => 'Tvoje potrebe su odbijene i otkazane. Razlog: {reason}',
 ];

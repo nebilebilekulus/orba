@@ -56,6 +56,7 @@ final class NeedController
             View::render('needs/new', ['locations' => $locs, 'location' => self::pickLocation($locs, $loc), 'mode' => $mode, 'errors' => $e->keys, 'active' => 'needs']);
             return;
         }
+        if ($r['status'] === 'awaiting_approval') { $ap->notifyWaiting($org, (string)$r['requisition_id'], (string)($u['name'] ?? ''), (float)($held['total'] ?? 0)); }
         Session::flash('done', $r['status'] === 'awaiting_approval' ? t('needs.created_waiting', ['n' => count($r['created']), 'total' => number_format((float)($held['total'] ?? 0), 2, ',', '.')]) : t('needs.created', ['n' => count($r['created'])]));
         if ($r['conflicts'] !== []) {
             $names = $pdo->prepare('SELECT id, name FROM products WHERE organization_id = ?'); $names->execute([$org]);
