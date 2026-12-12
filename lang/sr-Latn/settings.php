@@ -16,4 +16,13 @@ return [
     'settings.photo_off' => 'Isključeno',
     'settings.photo_recommended' => 'Preporučeno',
     'settings.photo_required' => 'Obavezno',
+    'settings.pw_title' => 'Pravila lozinke',
+    'settings.pw_hint' => 'Važi za sledeću promenu lozinke; postojeće lozinke ostaju. Privremene lozinke koje sistem generiše se ne proveravaju.',
+    'settings.pw_weak' => 'Kratka lozinka je lakša za pogađanje. Ako aplikacija bude javno dostupna na internetu, razmisli o većoj dužini.',
+    'settings.pw_min_label' => 'Najmanji broj znakova ({min}–{max})',
+    'settings.pw_upper' => 'Traži veliko slovo',
+    'settings.pw_lower' => 'Traži malo slovo',
+    'settings.pw_number' => 'Traži cifru',
+    'settings.pw_symbol' => 'Traži simbol',
+    'settings.pw_error_min' => 'Dužina mora biti između 4 i 64 znaka.',
 ];

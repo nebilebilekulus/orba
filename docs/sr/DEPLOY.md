@@ -63,3 +63,6 @@ Otpremi izmenjene fajlove. *Dobavljači* imaju dugme *Novi dobavljač* (naziv, P
 
 ## Ažuriranje 17: povezivanje grupa (bez migracije)
 Otpremi izmenjene fajlove. *Proizvodi → Poveži grupe* radi kao *Poveži dobavljače*: čekiraj proizvode (podrazumevani filter su oni bez grupe), izaberi grupu, sačuvaj. Proizvodi koji su već u grupi se preskaču, svaka izmena ide u audit, a prazan izbor skida grupu. Higijeničari vide samo proizvode svoje grupe, pa grupa određuje šta vide.
+
+## Ažuriranje 18: pravila lozinke (bez migracije)
+Otpremi izmenjene fajlove. *Podešavanja → Pravila lozinke* podešava najmanju dužinu (sada podrazumevano 4, ranije fiksno 8) i obavezne vrste znakova. Tabela već postoji u bazi, migracija nije potrebna.

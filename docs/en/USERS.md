@@ -19,7 +19,7 @@ Model taken from NEBA (employee access): an administrator creates the account wi
 | U-04 | The temporary password has 12 characters without look-alike ones (no 0/O, 1/l/I). It is shown once to the administrator and stored only as a bcrypt hash. `must_change_password = 1`. |
 | U-05 | Optionally the administrator sends an invitation e-mail in the person's language. **It contains the temporary password** (same as NEBA); it is queued and sent by the cron job. Risk: a password in a mailbox; mitigated by the forced change and by U-06. |
 | U-06 | While `must_change_password = 1` every page except *Change password* and *Sign out* redirects to *Change password*. |
-| U-07 | New password: at least 8 characters, and at least the organization policy if one exists (length, upper, lower, number, symbol); must differ from the current one. Existing hashes are untouched. |
+| U-07 | New password: follows the organisation policy, set by the admin under *Settings → Password rules* (minimum length 4–64, default 4; optionally upper, lower, digit, symbol); must differ from the current one. A change applies to the next password change only. Existing hashes are untouched. |
 | U-08 | Deactivate sets `users.is_active = 0` and the membership status to `inactive`; it takes effect on the next request, because the session is re-checked on every request. Activate reverses it. Nothing is deleted. |
 | U-09 | You cannot deactivate yourself or change your own roles or scope (no lock-out). |
 | U-10 | Reset creates a new temporary password with `must_change_password = 1` and may send the e-mail (U-05). |

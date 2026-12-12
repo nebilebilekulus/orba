@@ -19,7 +19,7 @@ Model je preuzet iz NEBA (pristup zaposlenih): administrator pravi nalog sa **pr
 | U-04 | Privremena lozinka ima 12 znakova bez sličnih (bez 0/O, 1/l/I). Administratoru se prikazuje jednom, a čuva se samo kao bcrypt heš. `must_change_password = 1`. |
 | U-05 | Administrator opciono šalje pozivni e-mail na jeziku osobe. **Sadrži privremenu lozinku** (kao u NEBA); stavlja se u red i šalje ga cron. Rizik: lozinka u sandučetu; ublažava ga obavezna promena i U-06. |
 | U-06 | Dok je `must_change_password = 1`, sve stranice osim *Promena lozinke* i *Odjava* preusmeravaju na *Promenu lozinke*. |
-| U-07 | Nova lozinka: najmanje 8 znakova i najmanje ono što traži politika organizacije ako postoji (dužina, veliko, malo, broj, simbol); mora se razlikovati od trenutne. Postojeći heševi se ne diraju. |
+| U-07 | Nova lozinka: prati politiku organizacije koju admin podešava u *Podešavanja → Pravila lozinke* (najmanja dužina 4–64, podrazumevano 4; opciono veliko, malo slovo, cifra, simbol); mora se razlikovati od trenutne. Izmena važi tek za sledeću promenu lozinke. Postojeći heševi se ne diraju. |
 | U-08 | Deaktivacija postavlja `users.is_active = 0` i status članstva na `inactive`; važi od sledećeg zahteva, jer se sesija proverava pri svakom zahtevu. Aktivacija to vraća. Ništa se ne briše. |
 | U-09 | Ne možeš deaktivirati sebe ni menjati svoje uloge ili opseg (bez zaključavanja). |
 | U-10 | Reset pravi novu privremenu lozinku sa `must_change_password = 1` i može poslati e-mail (U-05). |

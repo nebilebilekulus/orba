@@ -3,6 +3,7 @@ declare(strict_types=1);
 // php tests/UserAdminTest.php  (needs scratch MariaDB; see MigratorTest for env vars)
 require __DIR__ . '/../src/Core/I18n.php';
 require __DIR__ . '/../src/Core/PasswordPolicy.php';
+require_once __DIR__ . '/../src/Infra/PasswordPolicyAdmin.php';
 require __DIR__ . '/../src/Infra/MailTransport.php';
 require __DIR__ . '/../src/Infra/MailQueue.php';
 require __DIR__ . '/../src/Infra/UserAdmin.php';
@@ -89,13 +90,23 @@ check('U-10 reset replaces the password and forces a change', $new !== $old && p
 // U-07 password change and policy
 check('U-07 wrong current password', throws(fn() => $a->changePassword($org, null, $r['id'], 'wrong', 'NovaLozinka9', 'NovaLozinka9')) === ['account.pw_wrong_current']);
 check('U-07 mismatch', throws(fn() => $a->changePassword($org, null, $r['id'], $new, 'NovaLozinka9', 'Drugacija9')) === ['account.pw_mismatch']);
-check('U-07 floor of 8 characters even without a policy row', throws(fn() => $a->changePassword($org, null, $r['id'], $new, 'Kratka1', 'Kratka1')) === ['account.pw_min:8']);
+check('U-07 default is 4 characters without a policy row', throws(fn() => $a->changePassword($org, null, $r['id'], $new, 'abc', 'abc')) === ['account.pw_min:4']);
 check('U-07 new must differ from current', throws(fn() => $a->changePassword($org, null, $r['id'], $new, $new, $new)) === ['account.pw_same']);
 $pdo->exec("INSERT INTO organization_password_policies (organization_id, minimum_length, require_uppercase, require_lowercase, require_number, require_symbol, updated_at) VALUES ('o1', 10, 1, 1, 1, 1, NOW())");
 check('U-07 organization policy is applied', throws(fn() => $a->changePassword($org, null, $r['id'], $new, 'alllowercase', 'alllowercase')) === ['account.pw_upper', 'account.pw_number', 'account.pw_symbol']);
 $a->changePassword($org, $admM, $r['id'], $new, 'Dobra-Lozinka-9', 'Dobra-Lozinka-9');
 $h = $pdo->query("SELECT password_hash, must_change_password FROM users WHERE id = '{$r['id']}'")->fetch(PDO::FETCH_ASSOC);
 check('U-06 successful change clears the flag and stores a new hash', (int)$h['must_change_password'] === 0 && password_verify('Dobra-Lozinka-9', $h['password_hash']));
+$pa = new \Orba\Infra\PasswordPolicyAdmin($pdo);
+check('policy admin: below 4 or above 64 refused', throws(fn() => $pa->save($org, $admM, 3, [])) === ['settings.pw_error_min'] && throws(fn() => $pa->save($org, $admM, 65, [])) === ['settings.pw_error_min']);
+$pa->save($org, $admM, 4, [], '1.1.1.1', 'UA');
+check('policy admin: saved as 4, no other rules, audited', \Orba\Core\PasswordPolicy::get($pdo, $org) === ['minimum_length' => 4, 'require_uppercase' => 0, 'require_lowercase' => 0, 'require_number' => 0, 'require_symbol' => 0] && (int)$pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action='settings.password_policy'")->fetchColumn() === 1);
+$pa->save($org, $admM, 4, []);
+check('policy admin: saving the same values writes no new audit row', (int)$pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action='settings.password_policy'")->fetchColumn() === 1);
+$cur = $pdo->query("SELECT password_hash FROM users WHERE id = '{$r['id']}'")->fetchColumn();
+check('policy admin: a 4-character password is now accepted', \Orba\Core\PasswordPolicy::check($pdo, $org, 'abcd', $cur) === [] && \Orba\Core\PasswordPolicy::check($pdo, $org, 'abc', $cur) === ['account.pw_min:4']);
+$pa->save($org, $admM, 6, ['require_number' => true]);
+check('policy admin: length and a required digit are enforced', \Orba\Core\PasswordPolicy::check($pdo, $org, 'abcdef', $cur) === ['account.pw_number'] && \Orba\Core\PasswordPolicy::check($pdo, $org, 'abcde1', $cur) === []);
 
 // U-05 e-mail in the recipient's language
 $pdo->exec("UPDATE users SET language_preference = 'sr-Latn' WHERE id = '{$r['id']}'");
