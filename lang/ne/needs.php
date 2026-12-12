@@ -38,4 +38,5 @@ return [
     'needs.created_waiting' => 'स्वीकृतिका लागि पठाइयो: {n} (अनुमानित {total})। स्वीकृत भएपछि मात्र अर्डर हुन्छ।',
     'needs.error_reason' => 'अर्डरपछि रद्द गर्न कारण लेख्नुहोस्।',
     'needs.cancel_reason' => 'कारण',
+    'needs.qty_placeholder' => 'मात्रा',
 ];

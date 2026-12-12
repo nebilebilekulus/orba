@@ -117,3 +117,4 @@ html[lang=ne] body{font-size:17px;line-height:1.7}html[lang=ne] label,html[lang=
   h1{font-size:1.75rem}.card{padding:20px}
   th{position:sticky;top:0;background:var(--card)}
 }
+.basket-line .basket-unit{min-width:2.5rem;color:#5b6472;font-weight:600}

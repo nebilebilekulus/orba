@@ -32,7 +32,7 @@ Also [docs/DECISIONS.md](docs/DECISIONS.md) (business decisions carried over fro
 
 **ORBA** (Order, Receive, Balance, Audit) je sistem za nabavku u ugostiteljstvu sa više lokacija. Naslednik je aplikacije PROCURA, koja ostaje u produkciji, netaknuta, dok se podaci ne prenesu i provere.
 
-Radi na `orba.pantic.rs` (otpremio vlasnik). Radi: korisnici i uloge, katalog po ulozi, administracija proizvoda i dobavljača, potrebe (jednostavno ili sa količinom), odobravanje po okvirnoj ceni, poručivanje, prijem sa fotografijom otpremnice i potvrdom za robu za prodaju, izveštaj o rokovima isporuke, e-mail obaveštenja kroz red, interfejs na srpskom, engleskom i nepalskom. **Nije građeno:** prelazak iz PROCURE (postoji samo ekran poređenja, samo za čitanje), Telegram, standardne količine, ostala obaveštenja.
+Radi na `orba.pantic.rs` (otpremio vlasnik). Radi: korisnici i uloge, katalog po ulozi, administracija proizvoda i dobavljača, trebovanja (jednostavno ili sa količinom), odobravanje po okvirnoj ceni, poručivanje, prijem sa fotografijom otpremnice i potvrdom za robu za prodaju, izveštaj o rokovima isporuke, e-mail obaveštenja kroz red, interfejs na srpskom, engleskom i nepalskom. **Nije građeno:** prelazak iz PROCURE (postoji samo ekran poređenja, samo za čitanje), Telegram, standardne količine, ostala obaveštenja.
 
 Dokumentacija: `docs/sr` (isti nazivi fajlova kao u `docs/en`).
 

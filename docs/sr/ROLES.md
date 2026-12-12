@@ -24,7 +24,7 @@ Administrator pravi uloge i bira im dozvole; uloge se potom dodeljuju korisnicim
 | RL-10 | Uloge su vezane za organizaciju; uloga druge organizacije se ne vidi ni ne menja (404). Naziv dozvole se prikazuje na jeziku korisnika (`perm.*`), a ako prevoda nema, prikazuje se opis iz baze. |
 
 | RL-11 | Katalog po ulozi (R-05, migracija 0008): na *Uloge → Katalog uloge* uloga se može označiti kao **ograničena** i vezati za izabrane proizvode (grupisano po grupi proizvoda, sa kvačicom „cela grupa“). Korisnik je ograničen samo ako ima bar jednu ulogu i **sve** njegove uloge su ograničene; tada vidi uniju proizvoda vezanih za te uloge. Svaka neograničena uloga (ili nijedna uloga, ili Super Admin) znači ceo katalog. Ograničena uloga bez proizvoda ne vidi ništa (ekran upozorava). |
-| RL-12 | Ograničenje važi za brzu pretragu, za proveru na serveru pri slanju potrebe (ručno sastavljen zahtev za drugi proizvod se odbija) i za listu *Potrebe*. Ne menja katalog i ne važi za *Poručivanje* i *Prijem robe*, koje rade nabavljači i primaoci. |
+| RL-12 | Ograničenje važi za brzu pretragu, za proveru na serveru pri slanju trebovanja (ručno sastavljen zahtev za drugi proizvod se odbija) i za listu *Trebovanja*. Ne menja katalog i ne važi za *Poručivanje* i *Prijem robe*, koje rade nabavljači i primaoci. |
 | RL-13 | Izmena oznake ili veza upisuje `audit_logs` (`role.catalog`: ograničena da/ne i broj proizvoda pre i posle). |
 
 ## Početne uloge (migracija 0005)

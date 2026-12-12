@@ -37,4 +37,5 @@ return [
     'needs.created_waiting' => 'Sent for approval: {n} (estimated {total}). It is ordered only once approved.',
     'needs.error_reason' => 'Enter a reason to cancel after ordering.',
     'needs.cancel_reason' => 'Reason',
+    'needs.qty_placeholder' => 'quantity',
 ];

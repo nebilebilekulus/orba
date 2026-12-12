@@ -7,7 +7,7 @@ Meni *Proizvodi* (dozvola `catalog.manage`). Stranice: `/products` (lista), `/pr
 ## Pravila
 | ID | Pravilo |
 |---|---|
-| PR-01 | Ništa se ne briše. Proizvod, grupa i veza sa dobavljačem se **deaktiviraju** (isključi se *Aktivan*); istorija, potrebe i narudžbine i dalje pokazuju na njih. Neaktivan proizvod nestaje iz brze pretrage i novih potreba. |
+| PR-01 | Ništa se ne briše. Proizvod, grupa i veza sa dobavljačem se **deaktiviraju** (isključi se *Aktivan*); istorija, trebovanja i narudžbine i dalje pokazuju na njih. Neaktivan proizvod nestaje iz brze pretrage i novih trebovanja. |
 | PR-02 | Lista sa malom slikom uz proizvod (48 px, iste sličice kao u brzoj pretrazi): pretraga po nazivu, šifri, barkodu ili alias-u (bez obzira na dijakritike), filter po grupi (i „bez grupe“) i statusu (podrazumevano aktivni), 50 po strani. Prikazuje grupu, jedinicu i glavnog dobavljača (+ broj ostalih). |
 | PR-03 | Proizvod: naziv (obavezan, najviše 190, jedinstven u organizaciji, bez obzira na velika/mala slova), grupa (opciono), osnovna jedinica (obavezna), šifra, barkod, veza, opis, aktivan. Čuvanje bez izmene ne upisuje ništa. |
 | PR-04 | Alias-i: do 20 po proizvodu, jedan po redu, duplikati se spajaju posle normalizacije; brza pretraga (R-04) po njima nalazi proizvod. |

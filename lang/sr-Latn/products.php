@@ -25,7 +25,7 @@ return [
     'products.url' => 'Veza (URL)',
     'products.description' => 'Opis',
     'products.active' => 'Aktivan',
-    'products.active_hint' => 'Proizvodi se nikad ne brišu. Neaktivan proizvod nestaje iz pretrage i novih potreba, a istorija ostaje.',
+    'products.active_hint' => 'Proizvodi se nikad ne brišu. Neaktivan proizvod nestaje iz pretrage i novih trebovanja, a istorija ostaje.',
     'products.create' => 'Napravi proizvod',
     'products.save' => 'Sačuvaj',
     'products.created' => 'Proizvod je napravljen.',
