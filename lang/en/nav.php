@@ -21,4 +21,9 @@ return [
     'nav.approvals' => 'Approvals',
     'nav.approval_settings' => 'Approving needs',
     'nav.reports' => 'Lead times',
+    'nav.menu' => 'Menu',
+    'nav.group_work' => 'Work',
+    'nav.group_catalog' => 'Catalogue',
+    'nav.group_admin' => 'Administration',
+    'nav.group_system' => 'System',
 ];

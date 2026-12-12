@@ -1,6 +1,6 @@
 # Prva instalacija na orba.pantic.rs
 
-[English](../en/DEPLOY.md) · Status: **predloženo, još nije izvedeno na serveru**
+[English](../en/DEPLOY.md) · Status: **izveo vlasnik na `orba.pantic.rs`**; ažuriranja ispod je otpremao jedno po jedno (ona do 12 prijavljena kao ispravna). Pre šire upotrebe: HTTPS (AutoSSL u cPanel-u), `upload_max_filesize` najmanje 12M (fotografije otpremnica), `setup_token` postavljen na `''`, rotiran `secret`, `storage/` upisiv i nejavan.
 
 1. cPanel: napraviti poddomen `orba.pantic.rs` (document root = folder `public`), praznu MariaDB bazu i korisnika sa svim privilegijama nad njom. U MultiPHP izabrati PHP 8.5 i kliknuti Apply.
 2. Otpremiti paket (svi folderi pored `public/`). Kopirati `config/config.example.php` u `config/config.php` i popuniti bazu, `secret` (dug slučajan), `smtp`, `super_admin_emails` (tvoj e-mail) i `setup_token` (20+ slučajnih karaktera). Ove vrednosti nikad ne slati u chat.
