@@ -69,3 +69,6 @@ Otpremi izmenjene fajlove. *Podešavanja → Pravila lozinke* podešava najmanju
 
 ## Ažuriranje 19: podaci za nabavku, nivoi, Trebovanja (migracija 0011)
 Otpremi izmenjene fajlove, zatim kao Super Admin → backup → *Primeni migracije* (0011: istorija cena i podešavanje starosti, minimalna zaliha i standardna količina, nivo trebovanja, dozvola `pricing.manage`). Stranica proizvoda: *Cena i zalihe* (samo za uloge sa `pricing.manage`, koje moraju imati i `catalog.manage` da bi otvorile stranicu proizvoda). *Podešavanja → Starost cene* podešava narandžasti i crveni prag. Trebovanje bez količine traži *pri kraju* ili *nestalo*. Srpski interfejs sada kaže *Trebovanja* umesto *Potrebe*.
+
+## Ažuriranje 20: lista za kupovinu (bez migracije)
+Otpremi izmenjene fajlove. Nova stavka menija *Lista za kupovinu* (za uloge sa `purchase_order.manage`): štampa, deljenje sa telefona ili kopiranje. Čekiranje stavke ne evidentira prijem; to ostaje na *Prijem robe*.

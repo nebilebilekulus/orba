@@ -28,6 +28,13 @@ final class OrderController
             'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'orders']);
     }
 
+    /** GET /shopping: what to buy in person (pickup suppliers), printable and shareable. */
+    public static function shopping(): void
+    {
+        $u = self::guard();
+        View::render('ordering/shopping', ['l' => (new \Orba\Infra\Shopping(Db::pdo()))->lists($u['organization_id'], self::scope($u)), 'active' => 'shopping']);
+    }
+
     public static function supplier(): void
     {
         $u = self::guard(true);

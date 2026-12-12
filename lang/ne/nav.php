@@ -28,4 +28,5 @@ return [
     'nav.group_catalog' => 'सूची',
     'nav.group_admin' => 'प्रशासन',
     'nav.group_system' => 'प्रणाली',
+    'nav.shopping' => 'किनमेल सूची',
 ];
