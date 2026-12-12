@@ -18,4 +18,6 @@ return [
     'nav.compare' => 'Poređenje sa PROCUROM',
     'nav.logout' => 'Odjava',
     'nav.products' => 'Proizvodi',
+    'nav.approvals' => 'Odobravanja',
+    'nav.approval_settings' => 'Odobravanje potreba',
 ];

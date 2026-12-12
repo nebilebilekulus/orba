@@ -34,4 +34,5 @@ return [
     'needs.error_not_yours' => 'Ovu potrebu može menjati samo onaj ko ju je uneo ili menadžer.',
     'needs.error_not_found' => 'Potreba nije pronađena.',
     'needs.error_hold_reason' => 'Izaberite razlog zadržavanja.',
+    'needs.created_waiting' => 'Poslato na odobrenje: {n} (procenjeno {total}). Poručuje se tek kad se odobri.',
 ];

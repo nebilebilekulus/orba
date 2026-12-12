@@ -17,8 +17,9 @@ Meni *Proizvodi* (dozvola `catalog.manage`). Stranice: `/products` (lista), `/pr
 | PR-08 | Svaka izmena ide u jednoj transakciji sa svojim redom u `audit_logs` (`product.create/update/aliases/links/image`, `category.create/update`; kod izmene samo promenjena polja, pre i posle). |
 | PR-10 | **Poveži dobavljače** (`/products/link`, dugme na listi sa brojem nepovezanih proizvoda): filter (pretraga, grupa, „bez dobavljača“ ili „povezani sa X“), označi proizvode (označi sve), izaberi jednog dobavljača, sačuvaj. Nova veza koristi osnovnu jedinicu proizvoda i 1 komad u jedinici poručivanja; neaktivna veza se ponovo uključuje; dobavljač postaje glavni samo tamo gde proizvod nema aktivnog glavnog, osim ako je označeno *neka bude glavni*. Do 500 odjednom, jedna transakcija, jedan audit red. Ponavljanje ne šteti. |
 | PR-09 | Sve je vezano za organizaciju: proizvod, grupa ili dobavljač druge organizacije je „nije pronađen“ / odbija se. |
+| PR-11 | Okvirna cena (opciona, pozitivna, dve decimale) i oznaka „za dalju prodaju“ čuvaju se u `product_attributes`, uz audit red samo kad se vrednost promeni. |
 
 ## Još nije građeno
-- Okvirna cena po proizvodu (potrebna za prag odobravanja, R-09) i oznaka „za dalju prodaju“ (R-10).
+- Korišćenje oznake „za dalju prodaju“: dodatna potvrda pri prijemu (R-10) još nije građena.
 - Masovni uvoz i spajanje duplikata proizvoda.
 - Prevedeni nazivi se menjaju na postojećem ekranu prevoda.

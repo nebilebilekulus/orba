@@ -24,6 +24,7 @@ ORBA numeracija počinje od 0001 (osnova). `schema_migrations` vodi Migrator, pa
 | 0007 | `supplier_merges` (naziv spojenog, zadržani id, šta je preneto, ko, kada) — **implementirano, testirano na probnoj bazi, nije primenjeno u produkciji**. Jedinstven PIB po organizaciji proverava aplikacija (bez indeksa: postojeći podaci u produkciji nisu proveravani).
 | 0008 | `roles.restricts_catalog` (0/1, podrazumevano 0) i tabela `product_roles` (uloga–proizvod) za katalog po ulozi (R-05) — **implementirano, testirano na probnoj bazi, nije primenjeno u produkciji**. Postojeće uloge ostaju neograničene.
 | 0009 | `delivery_photos` (fotografije otpremnice) i `receiving_settings` (pravilo fotografije po organizaciji/lokaciji) — **implementirano, testirano na probnoj bazi, nije primenjeno u produkciji**. Fajlovi su u `storage/delivery-photos/`, ne u bazi.
+| 0010 | `product_attributes` (okvirna cena, oznaka „za dalju prodaju“ po proizvodu; `products` ostaje netaknuta) i `approval_rules` (jedno pravilo po organizaciji: prekidač, opcioni prag, odobravalac osoba ili uloga) — **implementirano, testirano na probnoj bazi, nije primenjeno u produkciji**.
 
 Nijedna kolona se ne briše ni preimenuje. Spajanje nikad ne briše stari red dobavljača: deaktivira se i preusmerava uz istoriju.
 

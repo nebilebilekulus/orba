@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 use Orba\Core\{Auth, Config, Csrf, Db, I18n, Session};
-use Orba\Http\{AccountController, CatalogController, NeedController, NeedSettingsController, OrderController, ProductController, ReceivingController, RoleController, Router, SupplierController, UserController, View};
+use Orba\Http\{AccountController, ApprovalController, CatalogController, NeedController, NeedSettingsController, OrderController, ProductController, ReceivingController, RoleController, Router, SupplierController, UserController, View};
 use Orba\Infra\{MailProbe, Migrator, ProcuraCompare, ProcuraImporter};
 
 $root = dirname(__DIR__);
@@ -71,6 +71,7 @@ $r->get('/products/new', static fn() => ProductController::create());
 $r->post('/products', static fn() => ProductController::store());
 $r->get('/products/{id}', static fn(array $p) => ProductController::edit($p));
 $r->post('/products/{id}', static fn(array $p) => ProductController::update($p));
+$r->post('/products/{id}/attributes', static fn(array $p) => ProductController::attributes($p));
 $r->post('/products/{id}/aliases', static fn(array $p) => ProductController::aliases($p));
 $r->post('/products/{id}/links', static fn(array $p) => ProductController::links($p));
 $r->post('/products/{id}/image', static fn(array $p) => ProductController::image($p));
@@ -98,6 +99,10 @@ $r->post('/receiving/{id}', static fn(array $p) => ReceivingController::receive(
 $r->get('/settings/needs', static fn() => NeedSettingsController::show());
 $r->post('/settings/needs', static fn() => NeedSettingsController::save());
 $r->post('/settings/receiving', static fn() => NeedSettingsController::saveReceiving());
+$r->get('/settings/approvals', static fn() => ApprovalController::settings());
+$r->post('/settings/approvals', static fn() => ApprovalController::saveSettings());
+$r->get('/approvals', static fn() => ApprovalController::index());
+$r->post('/approvals/{id}', static fn(array $p) => ApprovalController::decide($p));
 $r->get('/suppliers', static fn() => SupplierController::index());
 $r->post('/suppliers/merge', static fn() => SupplierController::merge());
 $r->post('/suppliers/apply-confirmed', static fn() => SupplierController::applyConfirmed());

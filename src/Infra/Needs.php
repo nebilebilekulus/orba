@@ -56,7 +56,7 @@ final class Needs
      * @param list<string> $allowedLocations
      * @return array{requisition_id:?string,request_number:?string,created:list<array{item_id:string,product_id:string}>,conflicts:array<string,array<string,mixed>>}
      */
-    public function create(string $orgId, string $actor, string $locationId, array $lines, bool $quantityRequired, array $allowedLocations, string $ip = '', string $ua = '', ?array $visibleProducts = null): array
+    public function create(string $orgId, string $actor, string $locationId, array $lines, bool $quantityRequired, array $allowedLocations, string $ip = '', string $ua = '', ?array $visibleProducts = null, ?callable $decideStatus = null): array
     {
         if (!in_array($locationId, $allowedLocations, true)) { throw new UserInputException(['needs.error_location']); }
         $clean = [];
@@ -80,6 +80,9 @@ final class Needs
         $todo = array_diff_key($clean, $conflicts);
         if ($todo === []) { return ['requisition_id' => null, 'request_number' => null, 'created' => [], 'conflicts' => $conflicts]; }
 
+        // R-09: the caller decides from the lines that are really created (duplicates of open needs are not); 'requested' or 'awaiting_approval'
+        $initialStatus = $decideStatus === null ? 'requested' : $decideStatus(array_map(static fn($l) => $l['quantity'], $todo));
+        if (!in_array($initialStatus, ['requested', 'awaiting_approval'], true)) { throw new \InvalidArgumentException('initial status'); }
         $reqId = UserAdmin::uuid();
         $number = 'REQ-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
         $created = [];
@@ -87,18 +90,18 @@ final class Needs
         try {
             $this->pdo->prepare('INSERT INTO requisitions (id, organization_id, location_id, requested_by_membership_id, request_number, requested_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, NOW(), NOW(), NOW())')
                 ->execute([$reqId, $orgId, $locationId, $actor, $number]);
-            $ins = $this->pdo->prepare("INSERT INTO requisition_items (id, organization_id, requisition_id, product_id, requested_quantity, unit_id, status, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'requested', ?, NOW(), NOW())");
+            $ins = $this->pdo->prepare("INSERT INTO requisition_items (id, organization_id, requisition_id, product_id, requested_quantity, unit_id, status, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())");
             $lock = $this->pdo->prepare('INSERT IGNORE INTO requisition_demand_locks (organization_id, location_id, product_id, created_at) VALUES (?, ?, ?, NOW())');
             foreach ($todo as $pid => $l) {
                 $iid = UserAdmin::uuid();
-                $ins->execute([$iid, $orgId, $reqId, $pid, $l['quantity'], $units[$pid], $l['note']]);
+                $ins->execute([$iid, $orgId, $reqId, $pid, $l['quantity'], $units[$pid], $initialStatus, $l['note']]);
                 $lock->execute([$orgId, $locationId, $pid]);
-                $this->history($orgId, $iid, null, 'requested', 'created', null, $actor);
+                $this->history($orgId, $iid, null, $initialStatus, 'created', null, $actor);
                 $created[] = ['item_id' => $iid, 'product_id' => $pid];
             }
             $this->pdo->commit();
         } catch (\Throwable $e) { $this->pdo->rollBack(); throw $e; }
-        return ['requisition_id' => $reqId, 'request_number' => $number, 'created' => $created, 'conflicts' => $conflicts];
+        return ['requisition_id' => $reqId, 'request_number' => $number, 'created' => $created, 'conflicts' => $conflicts, 'status' => $initialStatus];
     }
 
     /** R-01 "add quantity": only while the need is still "requested"; the requester or someone who manages needs. R-11: an adjustment row, nothing is overwritten silently. */

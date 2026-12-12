@@ -48,3 +48,6 @@ Upload the changed files (no migration). New menu item *Products* (holders of `c
 
 ## Update 12: connect suppliers, clearer product list (no migration)
 Upload the changed files. *Products*: picture per row, filter by supplier and "no supplier", and the new page *Connect suppliers* (tick products, choose one supplier, save).
+
+## Update 13: approving needs (migration 0010)
+Upload the changed files, then as Super Admin → backup → *Apply migrations* (0010: `product_attributes`, `approval_rules`). Nothing changes until the rule is switched on: *Settings → Approving needs* (switch, optional threshold, who approves). Enter indicative prices on the product form (*Indicative price and resale*); a product without a price counts as 0 in the basket value.

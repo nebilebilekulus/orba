@@ -84,4 +84,9 @@ return [
     'products.bulk_done' => 'Povezano: {added} novih, {reactivated} ponovo uključenih, {primary} postavljeno kao glavni, {unchanged} već povezanih.',
     'products.error_bulk_none' => 'Označi bar jedan proizvod.',
     'products.error_bulk_many' => 'Najviše 500 proizvoda odjednom.',
+    'products.attributes' => 'Okvirna cena i prodaja',
+    'products.attributes_hint' => 'Okvirna cena služi samo za prag odobravanja. „Za dalju prodaju“ traži dodatnu potvrdu pri prijemu.',
+    'products.price' => 'Okvirna cena (prazno = nema)',
+    'products.for_resale' => 'Roba za dalju prodaju',
+    'products.error_price' => 'Cena mora biti pozitivan broj (najviše dve decimale).',
 ];

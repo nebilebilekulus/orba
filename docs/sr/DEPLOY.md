@@ -48,3 +48,6 @@ Otpremi izmenjene fajlove (bez migracije). Nova stavka menija *Proizvodi* (ko im
 
 ## Ažuriranje 12: povezivanje dobavljača, preglednija lista proizvoda (bez migracije)
 Otpremi izmenjene fajlove. *Proizvodi*: slika uz svaki red, filter po dobavljaču i „bez dobavljača“, i nova stranica *Poveži dobavljače* (označi proizvode, izaberi jednog dobavljača, sačuvaj).
+
+## Ažuriranje 13: odobravanje potreba (migracija 0010)
+Otpremi izmenjene fajlove, zatim kao Super Admin → backup → *Primeni migracije* (0010: `product_attributes`, `approval_rules`). Ništa se ne menja dok se pravilo ne uključi: *Podešavanja → Odobravanje potreba* (prekidač, opcioni prag, ko odobrava). Okvirne cene se unose na obrascu proizvoda (*Okvirna cena i prodaja*); proizvod bez cene u vrednosti korpe računa se kao 0.

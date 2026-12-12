@@ -108,6 +108,14 @@ final class ProductController
         View::redirect('/products/' . $id);
     }
 
+    public static function attributes(array $p): void
+    {
+        $u = self::guard(true); [$ip, $ua] = self::ctx(); $id = (string)($p['id'] ?? '');
+        try { self::admin()->setAttributes($u['organization_id'], $u['membership_id'], $id, (string)($_POST['indicative_price'] ?? ''), ($_POST['for_resale'] ?? '') === '1', $ip, $ua); Session::flash('done', t('products.saved')); }
+        catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/products/' . $id);
+    }
+
     public static function aliases(array $p): void
     {
         $u = self::guard(true); [$ip, $ua] = self::ctx(); $id = (string)($p['id'] ?? '');

@@ -18,4 +18,6 @@ return [
     'nav.compare' => 'Compare with PROCURA',
     'nav.logout' => 'Sign out',
     'nav.products' => 'Products',
+    'nav.approvals' => 'Approvals',
+    'nav.approval_settings' => 'Approving needs',
 ];

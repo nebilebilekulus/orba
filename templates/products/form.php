@@ -21,6 +21,12 @@ $units = $opt['units']; $cats = $opt['categories'];
 <p class="muted"><?= e(t('products.active_hint')) ?></p>
 <button class="btn" type="submit"><?= e(t($isNew ? 'products.create' : 'products.save')) ?></button></form>
 <?php if (!$isNew): ?>
+<form class="card" method="post" action="/products/<?= e($p['id']) ?>/attributes"><?= csrf_field() ?>
+<h2><?= e(t('products.attributes')) ?></h2><p class="muted"><?= e(t('products.attributes_hint')) ?></p>
+<label for="price"><?= e(t('products.price')) ?></label><input id="price" name="indicative_price" type="text" inputmode="decimal" maxlength="14" value="<?= e($p['indicative_price'] === null ? '' : number_format((float)$p['indicative_price'], 2, '.', '')) ?>">
+<label class="check"><input type="checkbox" name="for_resale" value="1"<?= (int)$p['for_resale'] === 1 ? ' checked' : '' ?>> <?= e(t('products.for_resale')) ?></label>
+<button class="btn" type="submit"><?= e(t('products.save')) ?></button></form>
+
 <form class="card" method="post" action="/products/<?= e($p['id']) ?>/aliases"><?= csrf_field() ?>
 <h2><?= e(t('products.aliases')) ?></h2><p class="muted"><?= e(t('products.aliases_hint')) ?></p>
 <textarea name="aliases" rows="4" aria-label="<?= e(t('products.aliases')) ?>"><?= e(implode("\n", $p['aliases'])) ?></textarea>

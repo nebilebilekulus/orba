@@ -24,6 +24,7 @@ ORBA numbering starts at 0001 (baseline). `schema_migrations` is owned by the Mi
 | 0007 | `supplier_merges` (merged name, kept id, what was moved, who, when) — **implemented, tested on a scratch database, not applied in production**. Unique PIB per organisation is enforced in the application (no index: existing data was not checked for it in production).
 | 0008 | `roles.restricts_catalog` (0/1, default 0) and table `product_roles` (role–product) for the role-based catalogue (R-05) — **implemented, tested on a scratch database, not applied in production**. Existing roles stay unrestricted.
 | 0009 | `delivery_photos` (delivery-note photos) and `receiving_settings` (photo policy per organisation/location) — **implemented, tested on a scratch database, not applied in production**. Files are in `storage/delivery-photos/`, not in the database.
+| 0010 | `product_attributes` (indicative price, "for resale" mark per product; `products` stays untouched) and `approval_rules` (one rule per organisation: switch, optional threshold, approver person or role) — **implemented, tested on a scratch database, not applied in production**.
 
 No existing column is dropped or renamed. A merge never deletes the old supplier row: it is deactivated and re-pointed with history.
 
