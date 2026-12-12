@@ -38,6 +38,40 @@ final class SupplierAdmin
         return $st->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
+    /**
+     * New supplier (never a duplicate by name or PIB). Phone and e-mail are optional contact data.
+     * @return string the new id
+     * @throws UserInputException
+     */
+    public function create(string $orgId, ?string $actor, string $name, ?string $pib, string $mode, ?string $phone, ?string $email, string $ip = '', string $ua = ''): string
+    {
+        $name = trim($name); $pib = $pib === null ? null : trim($pib); $phone = trim((string)$phone); $email = trim((string)$email);
+        if ($pib === '') { $pib = null; }
+        $err = [];
+        if ($name === '' || mb_strlen($name) > 190) { $err[] = 'suppliers.error_name'; }
+        if ($pib !== null && !preg_match('/^\d{9}$/', $pib)) { $err[] = 'suppliers.error_pib'; }
+        if (!in_array($mode, ['delivery', 'pickup'], true)) { $err[] = 'suppliers.error_mode'; }
+        if (mb_strlen($phone) > 80) { $err[] = 'suppliers.error_phone'; }
+        if ($email !== '' && (mb_strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL))) { $err[] = 'suppliers.error_email'; }
+        if ($err) { throw new UserInputException($err); }
+        $d = $this->pdo->prepare('SELECT COUNT(*) FROM suppliers WHERE organization_id = ? AND LOWER(name) = LOWER(?)'); $d->execute([$orgId, $name]);
+        if ((int)$d->fetchColumn() > 0) { throw new UserInputException(['suppliers.error_name_taken']); }
+        if ($pib !== null) {
+            $d = $this->pdo->prepare('SELECT COUNT(*) FROM suppliers WHERE organization_id = ? AND pib = ?'); $d->execute([$orgId, $pib]);
+            if ((int)$d->fetchColumn() > 0) { throw new UserInputException(['suppliers.error_pib_taken']); }
+        }
+        $id = UserAdmin::uuid();
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare("INSERT INTO suppliers (id, organization_id, name, pib, fulfilment_mode, phone, email, is_supplier, is_active, created_at, updated_at) VALUES (?,?,?,?,?,?,?,1,1,NOW(),NOW())")
+                ->execute([$id, $orgId, $name, $pib, $mode, $phone === '' ? null : $phone, $email === '' ? null : $email]);
+            $this->pdo->prepare('INSERT INTO audit_logs (id, organization_id, actor_membership_id, action, entity_type, entity_id, before_data, after_data, ip_address, user_agent, created_at) VALUES (?,?,?,?,?,?,NULL,?,?,?,NOW())')
+                ->execute([UserAdmin::uuid(), $orgId, $actor, 'supplier.create', 'supplier', $id, json_encode(['name' => $name, 'pib' => $pib, 'mode' => $mode], JSON_UNESCAPED_UNICODE), $ip === '' ? null : substr($ip, 0, 45), $ua === '' ? null : substr($ua, 0, 500)]);
+            $this->pdo->commit();
+        } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
+        return $id;
+    }
+
     /** @throws UserInputException */
     public function update(string $orgId, string $id, string $name, ?string $pib, string $mode, bool $active): void
     {

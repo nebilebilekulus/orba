@@ -60,4 +60,14 @@ check('update: empty name refused', err(fn() => $a->update('o1', 'sa', ' ', null
 $a->update('o1', 'sa', 'ARCADIA TEAM DOO', '105044155', 'pickup', true);
 check('update: pickup saved, own PIB allowed', $one("SELECT fulfilment_mode FROM suppliers WHERE id='sa'") === 'pickup');
 check('list shows merged_into for merged ones and counts', (function () use ($a) { $l = array_column($a->list('o1'), null, 'id'); return $l['sb']['merged_into'] === 'sa' && (int)$l['sa']['products'] === 2 && (int)$l['sa']['orders'] === 1; })());
+// create
+$nid = $a->create('o1', 'mA', '  Nova Firma DOO ', '123456780', 'delivery', '011 222', 'n@x.rs', '1.2.3.4', 'UA');
+check('create: stored trimmed, active, with contact data', $one('SELECT name FROM suppliers WHERE id=?', [$nid]) === 'Nova Firma DOO' && (int)$one('SELECT is_active FROM suppliers WHERE id=?', [$nid]) === 1 && $one('SELECT email FROM suppliers WHERE id=?', [$nid]) === 'n@x.rs');
+check('create: audited', (int)$one("SELECT COUNT(*) FROM audit_logs WHERE action='supplier.create' AND entity_id=?", [$nid]) === 1);
+check('create: same name (any case) refused', err(fn() => $a->create('o1', 'mA', 'nova firma doo', null, 'delivery', null, null)) === ['suppliers.error_name_taken']);
+check('create: same PIB refused', err(fn() => $a->create('o1', 'mA', 'Druga', '123456780', 'delivery', null, null)) === ['suppliers.error_pib_taken']);
+check('create: validation (name, PIB, mode, e-mail)', err(fn() => $a->create('o1', 'mA', '', '12', 'x', null, 'nije-mejl')) === ['suppliers.error_name', 'suppliers.error_pib', 'suppliers.error_mode', 'suppliers.error_email']);
+check('create: the same name in another organisation is fine; no PIB is fine', $a->create('o2', null, 'Nova Firma DOO', null, 'pickup', null, null) !== '' );
+check('created supplier appears in the list', in_array($nid, array_column($a->list('o1'), 'id'), true));
+
 echo $fail === 0 ? "ALL OK\n" : "$fail FAILED\n"; exit($fail === 0 ? 0 : 1);

@@ -27,4 +27,12 @@ return [
     'suppliers.error_not_found' => 'Supplier not found.',
     'suppliers.error_same' => 'Choose two different suppliers.',
     'suppliers.error_merged' => 'This merge is not possible: the supplier is already merged or the kept one is inactive.',
+    'suppliers.new' => 'New supplier',
+    'suppliers.create' => 'Add supplier',
+    'suppliers.created' => 'The supplier was added. Link products to it under "Products → Connect suppliers".',
+    'suppliers.phone' => 'Phone',
+    'suppliers.new_hint' => 'A supplier is never deleted, only deactivated. The same name or PIB cannot be entered twice.',
+    'suppliers.error_name_taken' => 'A supplier with that name already exists.',
+    'suppliers.error_phone' => 'The phone is too long (at most 80 characters).',
+    'suppliers.error_email' => 'Enter a valid e-mail.',
 ];
