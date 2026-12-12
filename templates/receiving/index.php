@@ -12,10 +12,11 @@
 <label><?= e(t('receiving.number')) ?> <input name="delivery_number" type="text" maxlength="60"></label>
 <?php $pp = $policies[$first] ?? 'recommended'; if ($pp !== 'off'): ?><label><?= e(t('receiving.photo')) ?><?= $pp === 'required' ? ' *' : '' ?> <input name="photo[]" type="file" accept="image/*" capture="environment" multiple<?= $pp === 'required' ? ' required' : '' ?>></label><p class="muted"><?= e(t('receiving.photo_hint_' . $pp)) ?></p><?php endif; ?>
 <div class="scroll"><table><thead><tr><th><?= e(t('needs.product')) ?></th><th><?= e(t('receiving.ordered')) ?></th><th><?= e(t('receiving.got')) ?></th><th><?= e(t('receiving.arrived')) ?></th><th><?= e(t('receiving.note')) ?></th></tr></thead><tbody>
-<?php foreach ($o['lines'] as $l): ?><tr><td><strong><?= e($l['product']) ?></strong></td><td><?= e($l['ordered']) ?> <?= e($l['unit']) ?></td><td><?= e($l['got']) ?></td>
+<?php foreach ($o['lines'] as $l): ?><tr><td><strong><?= e($l['product']) ?></strong><?= $l['resale'] ? ' <span class="badge">' . e(t('receiving.resale_tag')) . '</span>' : '' ?></td><td><?= e($l['ordered']) ?> <?= e($l['unit']) ?></td><td><?= e($l['got']) ?></td>
 <td><?php if ((float)$l['remaining'] > 0): ?><input name="qty[<?= e($l['id']) ?>]" type="text" inputmode="decimal" size="6" placeholder="<?= e($l['remaining']) ?>" aria-label="<?= e($l['product']) ?>"><?php else: ?>✓<?php endif; ?></td>
 <td><?php if ((float)$l['remaining'] > 0): ?><input name="note[<?= e($l['id']) ?>]" type="text" maxlength="500"><?php endif; ?></td></tr><?php endforeach; ?></tbody></table></div>
 <p class="muted"><?= e(t('receiving.hint')) ?></p>
+<?php if (array_filter($o['lines'], fn($l) => $l['resale'] && (float)$l['remaining'] > 0)): ?><label class="check"><input type="checkbox" name="resale_ok" value="1"> <?= e(t('receiving.resale_confirm')) ?></label><?php endif; ?>
 <label class="check"><input type="checkbox" name="close_remainder" value="1"> <?= e(t('receiving.close_remainder')) ?></label>
 <p><button class="btn" type="submit" name="asis" value="1"><?= e(t('receiving.as_written')) ?></button> <button class="btn secondary" type="submit"><?= e(t('receiving.save_changes')) ?></button></p>
 </form></section>

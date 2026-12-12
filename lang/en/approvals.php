@@ -24,4 +24,10 @@ return [
     'approvals.error_forbidden' => 'You may not decide on approvals.',
     'approvals.error_reason' => 'Enter a reason for rejecting.',
     'approvals.error_done' => 'This basket is no longer waiting for approval.',
+    'approvals.mail_waiting_subject' => 'ORBA: a basket awaits your approval',
+    'approvals.mail_waiting_body' => '{who} sent needs estimated at {total}. Approve or reject them in ORBA, under Approvals.',
+    'approvals.mail_approved_subject' => 'ORBA: your needs were approved',
+    'approvals.mail_approved_body' => 'Your needs were approved and go to ordering.',
+    'approvals.mail_rejected_subject' => 'ORBA: your needs were rejected',
+    'approvals.mail_rejected_body' => 'Your needs were rejected and cancelled. Reason: {reason}',
 ];

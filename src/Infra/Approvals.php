@@ -156,6 +156,49 @@ final class Approvals
         return count($items);
     }
 
+    /** @return list<array{id:string,locale:string}> users who may decide: the designated person or every active holder of the designated role */
+    public function approvers(string $orgId): array
+    {
+        $r = $this->rule($orgId);
+        if ($r === null) { return []; }
+        $sql = $r['approver_type'] === 'role'
+            ? "SELECT DISTINCT u.id, u.language_preference AS locale FROM membership_roles mr JOIN memberships m ON m.id = mr.membership_id JOIN users u ON u.id = m.user_id WHERE mr.organization_id = ? AND mr.role_id = ? AND m.status = 'active'"
+            : "SELECT u.id, u.language_preference AS locale FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.organization_id = ? AND m.id = ? AND m.status = 'active'";
+        $st = $this->pdo->prepare($sql);
+        $st->execute([$orgId, $r['approver_id']]);
+        return $st->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** E-mail to the approver(s) when a basket starts waiting. Never throws: a mail problem must not block the request. */
+    public function notifyWaiting(string $orgId, string $requisitionId, string $requester, float $total): int
+    {
+        $sent = 0;
+        try {
+            $n = new Notifier($this->pdo, new MailQueue($this->pdo));
+            foreach ($this->approvers($orgId) as $a) {
+                $loc = (string)$a['locale'];
+                $sent += count($n->notify($a['id'], 'approval_requested', \Orba\Core\I18n::tIn($loc, 'approvals.mail_waiting_subject'),
+                    \Orba\Core\I18n::tIn($loc, 'approvals.mail_waiting_body', ['who' => $requester, 'total' => number_format($total, 2, ',', '.')]), 'apr-wait-' . $requisitionId . '-' . $a['id']));
+            }
+        } catch (\Throwable $e) { /* best effort */ }
+        return $sent;
+    }
+
+    /** E-mail to whoever sent the basket, once it is decided. Never throws. */
+    public function notifyDecided(string $orgId, string $requisitionId, bool $approve, string $reason): int
+    {
+        try {
+            $st = $this->pdo->prepare('SELECT u.id, u.language_preference AS locale FROM requisitions r JOIN memberships m ON m.id = r.requested_by_membership_id JOIN users u ON u.id = m.user_id WHERE r.id = ? AND r.organization_id = ?');
+            $st->execute([$requisitionId, $orgId]);
+            $u = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$u) { return 0; }
+            $loc = (string)$u['locale'];
+            $n = new Notifier($this->pdo, new MailQueue($this->pdo));
+            return count($n->notify($u['id'], 'approval_decided', \Orba\Core\I18n::tIn($loc, $approve ? 'approvals.mail_approved_subject' : 'approvals.mail_rejected_subject'),
+                $approve ? \Orba\Core\I18n::tIn($loc, 'approvals.mail_approved_body') : \Orba\Core\I18n::tIn($loc, 'approvals.mail_rejected_body', ['reason' => $reason]), 'apr-dec-' . $requisitionId . '-' . ($approve ? 'a' : 'r')));
+        } catch (\Throwable $e) { return 0; }
+    }
+
     private function audit(string $orgId, ?string $actor, string $action, string $entityId, ?array $before, ?array $after, string $ip, string $ua): void
     {
         $this->pdo->prepare('INSERT INTO audit_logs (id, organization_id, actor_membership_id, action, entity_type, entity_id, before_data, after_data, ip_address, user_agent, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,NOW())')

@@ -12,6 +12,8 @@ final class Notifier
         'requisition_ordered' => ['email'],
         'requisition_on_hold' => ['email'],
         'delivery_ready_to_confirm' => ['email'],
+        'approval_requested' => ['email'],
+        'approval_decided' => ['email'],
         'procurement_daily_digest' => [],
     ];
     public const CHANNELS = ['email', 'telegram', 'push'];

@@ -34,4 +34,7 @@ return [
     'receiving.error_photo_upload' => 'Slanje fotografije nije uspelo. Probaj ponovo.',
     'receiving.error_photo_many' => 'Najviše 3 fotografije po prijemu.',
     'receiving.error_photo_none' => 'Izaberi bar jednu fotografiju.',
+    'receiving.resale_tag' => 'za prodaju',
+    'receiving.resale_confirm' => 'Potvrđujem da je roba za dalju prodaju pregledana (količina, stanje, rok).',
+    'receiving.error_resale' => 'Roba za dalju prodaju traži potvrdu: označi da je pregledana.',
 ];

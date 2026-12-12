@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 // php tests/ApprovalsTest.php  (needs scratch MariaDB; see MigratorTest for env vars)
-foreach (['Infra/Migrator', 'Infra/MailTransport', 'Infra/MailQueue', 'Core/I18n', 'Core/PasswordPolicy', 'Infra/UserAdmin', 'Infra/ProductSearch', 'Infra/ImageEncoder', 'Infra/ProductAdmin', 'Infra/Needs', 'Infra/Ordering', 'Infra/Approvals'] as $f) { require __DIR__ . "/../src/$f.php"; }
+foreach (['Infra/Migrator', 'Infra/MailTransport', 'Infra/MailQueue', 'Core/I18n', 'Core/PasswordPolicy', 'Infra/UserAdmin', 'Infra/ProductSearch', 'Infra/ImageEncoder', 'Infra/ProductAdmin', 'Infra/Needs', 'Infra/Ordering', 'Infra/Notifier', 'Infra/Approvals'] as $f) { require __DIR__ . "/../src/$f.php"; }
+\Orba\Core\I18n::init(__DIR__ . '/../lang', 'sr-Latn');
 
 use Orba\Infra\{Approvals, Migrator, Needs, Ordering, ProductAdmin, UserInputException};
 
@@ -97,7 +98,24 @@ check('reject: needs cancelled with the reason, lock released, never ordered', $
     && $one("SELECT note FROM requisition_status_history WHERE reason_code='rejected'") === 'Preskupo' && $ap->pendingCount('o1') === 0);
 check('Super Admin may decide', ($x = $n->create('o1', 'mA', 'l1', [['product_id' => 'p1', 'quantity' => '20']], true, ['l1'], '', '', null, $decide)) && $ap->decide('o1', 'mA', true, $x['requisition_id'], true, '') === 1);
 check('decisions are audited', (int)$one("SELECT COUNT(*) FROM audit_logs WHERE action IN ('approval.approve','approval.reject')") === 3);
-check('only the requester can still cancel a waiting need (existing rule)', true);
+
+// ---- e-mail notifications (R-15, first slice)
+$pdo->exec("DELETE FROM mail_queue");
+check('approvers: the designated person', array_column($ap->approvers('o1'), 'id') === ['u2']);
+check('waiting basket: one mail to the approver in his language', $ap->notifyWaiting('o1', 'RQ1', 'Ana', 2000) === 1 && (int)$one("SELECT COUNT(*) FROM mail_queue WHERE to_email='b@x.rs' AND status='pending' AND body_text LIKE '%Ana%' AND body_text LIKE '%2.000,00%'") === 1);
+check('same basket again: deduplicated', $ap->notifyWaiting('o1', 'RQ1', 'Ana', 2000) === 0);
+$ap->setRule('o1', 'mA', true, '1000', 'role', 'rM');
+check('role approver: mails go to every holder of the role', array_column($ap->approvers('o1'), 'id') === ['u3']);
+$ap->setRule('o1', 'mA', true, '1000', 'membership', 'mB');
+$pdo->exec("UPDATE requisition_items SET status='delivered'"); $pdo->exec('DELETE FROM requisition_demand_locks');
+$d1 = $n->create('o1', 'mA', 'l1', [['product_id' => 'p1', 'quantity' => '20']], true, ['l1'], '', '', null, fn() => 'awaiting_approval');
+$pdo->exec("DELETE FROM mail_queue");
+check('decision mails the requester (approve)', $ap->notifyDecided('o1', $d1['requisition_id'], true, '') === 1 && (int)$one("SELECT COUNT(*) FROM mail_queue WHERE to_email='a@x.rs' AND body_text LIKE '%odobren%'") === 1);
+check('decision mails the requester (reject with reason)', $ap->notifyDecided('o1', $d1['requisition_id'], false, 'Preskupo') === 1 && (int)$one("SELECT COUNT(*) FROM mail_queue WHERE body_text LIKE '%Preskupo%'") === 1);
+$pdo->exec("INSERT INTO notification_prefs (user_id, event_code, channel, enabled, updated_at) VALUES ('u2','approval_requested','email',0,NOW())");
+$pdo->exec("DELETE FROM mail_queue");
+check('a user who switched the event off gets no mail', $ap->notifyWaiting('o1', 'RQ2', 'Ana', 5) === 0 && (int)$one('SELECT COUNT(*) FROM mail_queue') === 0);
+check('unknown requisition: no mail, no error', $ap->notifyDecided('o1', 'nope', true, '') === 0);
 
 echo $fail === 0 ? "\nALL OK\n" : "\n$fail FAILED\n";
 exit($fail === 0 ? 0 : 1);
