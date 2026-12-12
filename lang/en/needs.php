@@ -34,4 +34,5 @@ return [
     'needs.error_not_yours' => 'Only the person who entered this need or a manager can change it.',
     'needs.error_not_found' => 'Need not found.',
     'needs.error_hold_reason' => 'Choose a reason for holding.',
+    'needs.created_waiting' => 'Sent for approval: {n} (estimated {total}). It is ordered only once approved.',
 ];

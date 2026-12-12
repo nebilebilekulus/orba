@@ -17,8 +17,9 @@ Menu *Products* (permission `catalog.manage`). Pages: `/products` (list), `/prod
 | PR-08 | Every change runs in one transaction with its `audit_logs` row (`product.create/update/aliases/links/image`, `category.create/update`; for an update only the changed fields, before and after). |
 | PR-10 | **Connect suppliers** (`/products/link`, button on the list with the number of unlinked products): filter (search, group, "no supplier" or "linked to X"), tick products (select all), choose one supplier, save. A new link uses the product's base unit and 1 unit per order unit; an existing inactive link is switched back on; the supplier becomes primary only where the product has no active primary, unless *make primary* is ticked. Up to 500 at a time, one transaction, one audit row. Repeating is harmless. |
 | PR-09 | Everything is scoped to the organisation: another organisation's product, group or supplier is "not found" / refused. |
+| PR-11 | The indicative price (optional, positive, two decimals) and the "for resale" mark are kept in `product_attributes`, with an audit row only when a value changes. |
 
 ## Not built yet
-- Per-product indicative price (needed for the approval threshold, R-09) and the "for resale" mark (R-10).
+- Using the "for resale" mark: the extra confirmation at receipt (R-10) is not built yet.
 - Bulk import and merging duplicate products.
 - Translated names are edited on the existing translations screen.

@@ -84,4 +84,9 @@ return [
     'products.bulk_done' => 'Linked: {added} new, {reactivated} switched back on, {primary} made primary, {unchanged} already linked.',
     'products.error_bulk_none' => 'Tick at least one product.',
     'products.error_bulk_many' => 'At most 500 products at a time.',
+    'products.attributes' => 'Indicative price and resale',
+    'products.attributes_hint' => 'The indicative price is used only for the approval threshold. "For resale" asks for an extra confirmation at receipt.',
+    'products.price' => 'Indicative price (empty = none)',
+    'products.for_resale' => 'Goods for resale',
+    'products.error_price' => 'The price must be a positive number (at most two decimals).',
 ];

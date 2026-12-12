@@ -59,6 +59,10 @@ final class ProductAdmin
         $a = $this->pdo->prepare('SELECT alias FROM product_search_aliases WHERE product_id = ? AND organization_id = ? ORDER BY alias');
         $a->execute([$id, $orgId]);
         $p['aliases'] = $a->fetchAll(PDO::FETCH_COLUMN);
+        $at = $this->pdo->prepare('SELECT indicative_price, for_resale FROM product_attributes WHERE organization_id = ? AND product_id = ?');
+        $at->execute([$orgId, $id]);
+        $a2 = $at->fetch(PDO::FETCH_ASSOC) ?: ['indicative_price' => null, 'for_resale' => 0];
+        $p['indicative_price'] = $a2['indicative_price']; $p['for_resale'] = (int)$a2['for_resale'];
         $l = $this->pdo->prepare('SELECT ps.id, ps.supplier_id, s.name AS supplier, ps.order_unit_id, ps.units_per_order_unit, ps.supplier_sku, ps.supplier_product_name, ps.is_preferred, ps.is_active
                                     FROM product_suppliers ps JOIN suppliers s ON s.id = ps.supplier_id WHERE ps.product_id = ? AND ps.organization_id = ? ORDER BY ps.is_active DESC, ps.is_preferred DESC, s.name');
         $l->execute([$id, $orgId]);
@@ -124,6 +128,34 @@ final class ProductAdmin
             $this->pdo->commit();
         } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
         return $id;
+    }
+
+    // ---------------------------------------------------------------- attributes
+
+    /**
+     * Indicative price (optional, used for the approval threshold, R-09) and the "for resale" mark (extra confirmation at receipt, R-10).
+     * Kept in product_attributes so the PROCURA `products` table stays as it is.
+     */
+    public function setAttributes(string $orgId, ?string $actor, string $productId, ?string $price, bool $forResale, string $ip = '', string $ua = ''): void
+    {
+        $price = $price === null ? '' : trim(str_replace(',', '.', $price));
+        if ($price !== '' && (!preg_match('/^\d{1,10}(\.\d{1,2})?$/', $price) || (float)$price <= 0)) { throw new UserInputException(['products.error_price']); }
+        $this->pdo->beginTransaction();
+        try {
+            $this->lockProduct($orgId, $productId);
+            $st = $this->pdo->prepare('SELECT indicative_price, for_resale FROM product_attributes WHERE organization_id = ? AND product_id = ? FOR UPDATE');
+            $st->execute([$orgId, $productId]);
+            $cur = $st->fetch(PDO::FETCH_ASSOC) ?: ['indicative_price' => null, 'for_resale' => 0];
+            $new = ['indicative_price' => $price === '' ? null : number_format((float)$price, 2, '.', ''), 'for_resale' => $forResale ? 1 : 0];
+            $cur = ['indicative_price' => $cur['indicative_price'] === null ? null : number_format((float)$cur['indicative_price'], 2, '.', ''), 'for_resale' => (int)$cur['for_resale']];
+            if ($cur !== $new) {
+                $this->pdo->prepare('INSERT INTO product_attributes (organization_id, product_id, indicative_price, for_resale, updated_by_membership_id, updated_at) VALUES (?,?,?,?,?,NOW())
+                                     ON DUPLICATE KEY UPDATE indicative_price = VALUES(indicative_price), for_resale = VALUES(for_resale), updated_by_membership_id = VALUES(updated_by_membership_id), updated_at = NOW()')
+                    ->execute([$orgId, $productId, $new['indicative_price'], $new['for_resale'], $actor]);
+                $this->audit($orgId, $actor, 'product.attributes', $productId, $cur, $new, $ip, $ua);
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
     }
 
     // ---------------------------------------------------------------- aliases
