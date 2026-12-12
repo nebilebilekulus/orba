@@ -73,6 +73,28 @@ final class ProductController
         View::redirect($back);
     }
 
+    /** GET /products/group: put many products into one group (tick, choose the group, save). */
+    public static function groupPage(): void
+    {
+        $u = self::guard(); $a = self::admin(); $org = $u['organization_id'];
+        $q = mb_substr((string)($_GET['q'] ?? ''), 0, 100, 'UTF-8'); $cat = (string)($_GET['cat'] ?? '-'); $sup = (string)($_GET['supplier'] ?? '');
+        $r = $a->list($org, $q, $cat === '' ? '-' : $cat, 'active', self::LINK_LIMIT, 0, $sup === '' ? null : $sup);
+        View::render('products/group', ['rows' => $r['rows'], 'total' => $r['total'], 'limit' => self::LINK_LIMIT, 'q' => $q, 'cat' => $cat === '' ? '-' : $cat, 'sup' => $sup,
+            'suppliers' => $a->options($org)['suppliers'], 'categories' => $a->categories($org), 'ungrouped' => $a->ungroupedCount($org),
+            'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'products']);
+    }
+
+    public static function groupSave(): void
+    {
+        $u = self::guard(true); [$ip, $ua] = self::ctx();
+        $back = '/products/group?' . http_build_query(['q' => (string)($_POST['q'] ?? ''), 'cat' => (string)($_POST['cat'] ?? '-'), 'supplier' => (string)($_POST['filter_supplier'] ?? '')]);
+        try {
+            $r = self::admin()->bulkCategory($u['organization_id'], $u['membership_id'], array_map('strval', (array)($_POST['products'] ?? [])), (string)($_POST['category_id'] ?? ''), $ip, $ua);
+            Session::flash('done', t('products.group_done', ['changed' => $r['changed'], 'unchanged' => $r['unchanged']]));
+        } catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect($back);
+    }
+
     public static function create(): void
     {
         $u = self::guard();

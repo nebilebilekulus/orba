@@ -147,6 +147,21 @@ $row = array_column($a->categories('o1'), null, 'id')[$cid];
 check('rename and deactivate; the group stays with its product count', $row['name'] === 'Čišćenje i higijena' && $row['is_active'] === 0 && $row['products'] === 0);
 check('categories audited', (int)$one("SELECT COUNT(*) FROM audit_logs WHERE action IN ('category.create','category.update')") === 3);
 
+// bulk group
+$g1 = $a->saveCategory('o1', null, null, 'Bulk grupa', null, true);
+$pids = $pdo->query("SELECT id FROM products WHERE organization_id='o1' ORDER BY name LIMIT 2")->fetchAll(PDO::FETCH_COLUMN);
+$r1 = $a->bulkCategory('o1', 'mA', $pids, $g1, '1.1.1.1', 'UA');
+check('bulk group: all moved', $r1 === ['changed' => count($pids), 'unchanged' => 0] && (int)$one("SELECT COUNT(*) FROM products WHERE category_id=?", [$g1]) === count($pids));
+check('bulk group: second run changes nothing', $a->bulkCategory('o1', 'mA', $pids, $g1) === ['changed' => 0, 'unchanged' => count($pids)]);
+check('bulk group: old group audited', (int)$one("SELECT COUNT(*) FROM audit_logs WHERE action='product.update' AND after_data LIKE '%\"bulk\":true%'") === count($pids));
+check('bulk group: none ticked / foreign or unknown group / foreign product refused',
+    err(fn() => $a->bulkCategory('o1', null, [], $g1)) === ['products.error_bulk_none']
+    && err(fn() => $a->bulkCategory('o1', null, $pids, 'nope')) === ['products.error_category']
+    && err(fn() => $a->bulkCategory('o2', null, $pids, '')) === ['products.error_not_found']);
+check('bulk group: inactive group refused', err(fn() => $a->bulkCategory('o1', null, $pids, $cid)) === ['products.error_category']);
+$a->bulkCategory('o1', null, [$pids[0]], '');
+check('bulk group: empty group removes it; ungrouped count follows', $one("SELECT category_id FROM products WHERE id=?", [$pids[0]]) === null && $a->ungroupedCount('o1') >= 1);
+
 array_map('unlink', glob("$tmp/storage/product-images/*") ?: []);
 echo $fail === 0 ? "\nALL OK\n" : "\n$fail FAILED\n";
 exit($fail === 0 ? 0 : 1);

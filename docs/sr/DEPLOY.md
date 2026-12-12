@@ -60,3 +60,6 @@ Otpremi izmenjene fajlove. *Potrebe*: nabavka vidi poručenu potrebu i može da 
 
 ## Ažuriranje 16: dodavanje dobavljača (bez migracije)
 Otpremi izmenjene fajlove. *Dobavljači* imaju dugme *Novi dobavljač* (naziv, PIB, način isporuke, opciono telefon i e-mail). Isti naziv ili PIB ne može dvaput; proizvode novom dobavljaču pridružuješ u *Proizvodi → Poveži dobavljače*.
+
+## Ažuriranje 17: povezivanje grupa (bez migracije)
+Otpremi izmenjene fajlove. *Proizvodi → Poveži grupe* radi kao *Poveži dobavljače*: čekiraj proizvode (podrazumevani filter su oni bez grupe), izaberi grupu, sačuvaj. Proizvodi koji su već u grupi se preskaču, svaka izmena ide u audit, a prazan izbor skida grupu. Higijeničari vide samo proizvode svoje grupe, pa grupa određuje šta vide.
