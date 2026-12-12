@@ -13,7 +13,7 @@ check('ne is a supported locale with a label', in_array('ne', I18n::LOCALES, tru
 I18n::init($dir, 'ne');
 check('Nepali text is returned', t('auth.submit') === 'लगइन गर्नुहोस्' && I18n::locale() === 'ne');
 check('parameters work in Nepali', str_contains(t('account.pw_min', ['n' => 8]), '8'));
-check('a key missing in ne falls back to English, not to the key', t('users.title') === 'Users');
+check('a key missing in ne falls back to English, not to the key', t('system.title') === 'Database migrations');
 check('an unknown key returns the key', t('nope.nothing') === 'nope.nothing');
 I18n::init($dir, 'xx');
 check('an unknown locale falls back to Serbian', I18n::locale() === 'sr-Latn' && t('auth.submit') === 'Prijavi se');
