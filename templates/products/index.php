@@ -11,14 +11,15 @@
 <?php foreach ($suppliers as $s): ?><option value="<?= e($s['id']) ?>"<?= $sup === $s['id'] ? ' selected' : '' ?>><?= e($s['name']) ?></option><?php endforeach; ?></select>
 <select name="status" aria-label="<?= e(t('products.status')) ?>"><?php foreach (['active', 'inactive', 'all'] as $s): ?><option value="<?= $s ?>"<?= $status === $s ? ' selected' : '' ?>><?= e(t('products.status_' . $s)) ?></option><?php endforeach; ?></select>
 <button class="btn" type="submit"><?= e(t('products.filter')) ?></button> <span class="muted"><?= e(t('products.count', ['n' => $total])) ?></span></form>
-<div class="card"><div class="scroll"><table class="products"><thead><tr><th></th><th><?= e(t('products.name')) ?></th><th><?= e(t('products.unit')) ?></th><th><?= e(t('products.primary_supplier')) ?></th><th></th></tr></thead><tbody>
+<div class="card"><div class="scroll"><table class="products"><thead><tr><th></th><th><?= e(t('products.name')) ?></th><th><?= e(t('products.unit')) ?></th><th><?= e(t('products.primary_supplier')) ?></th><?php if ($canPricing): ?><th><?= e(t('products.price')) ?></th><?php endif; ?><th></th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?><tr class="<?= $r['is_active'] ? '' : 'inactive' ?>">
 <td class="thumb"><?php if ((string)$r['image_path'] !== ''): ?><img src="/media/product/<?= e($r['id']) ?>" alt="" width="48" height="48" loading="lazy" style="object-fit:cover;border-radius:6px"><?php else: ?><span class="muted" aria-hidden="true">▫</span><?php endif; ?></td>
 <td><a href="/products/<?= e($r['id']) ?>"><strong><?= e($r['name']) ?></strong></a><br><small class="muted"><?= $r['category'] ? e($r['category']) : e(t('products.no_category')) ?><?= $r['sku'] ? ' · ' . e($r['sku']) : '' ?><?= $r['is_active'] ? '' : ' · ' . e(t('products.inactive')) ?></small></td>
 <td><?= e($r['unit']) ?></td>
 <td><?= $r['supplier'] ? e($r['supplier']) . ((int)$r['suppliers'] > 1 ? ' <small class="muted">+' . ((int)$r['suppliers'] - 1) . '</small>' : '') : '<span class="badge warn">' . e(t('products.no_supplier')) . '</span>' ?></td>
+<?php if ($canPricing): ?><td class="price-age price-<?= e((string)$r['price_age']) ?>"><?= $r['price'] === null ? '<span class="muted">' . e(t('products.price_none')) . '</span>' : e(number_format((float)$r['price'], 2, ',', '.')) . '<br><small>' . e(date('d.m.Y', strtotime((string)$r['price_entered_at']))) . '</small>' ?></td><?php endif; ?>
 <td><a class="btn secondary" href="/products/<?= e($r['id']) ?>"><?= e(t('products.edit')) ?></a></td></tr><?php endforeach; ?>
-<?php if ($rows === []): ?><tr><td colspan="5" class="muted"><?= e(t('products.none')) ?></td></tr><?php endif; ?></tbody></table></div></div>
+<?php if ($rows === []): ?><tr><td colspan="6" class="muted"><?= e(t('products.none')) ?></td></tr><?php endif; ?></tbody></table></div></div>
 <?php if ($pages > 1): $qs = fn(int $n) => '?' . http_build_query(['q' => $q, 'cat' => $cat, 'status' => $status, 'supplier' => $sup, 'page' => $n]); ?>
 <p><?php if ($page > 1): ?><a href="/products<?= e($qs($page - 1)) ?>">←</a> <?php endif; ?><?= (int)$page ?> / <?= (int)$pages ?><?php if ($page < $pages): ?> <a href="/products<?= e($qs($page + 1)) ?>">→</a><?php endif; ?></p>
 <?php endif; ?>

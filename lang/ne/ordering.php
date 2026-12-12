@@ -27,4 +27,7 @@ return [
     'ordering.error_changed' => 'यसबीचमा कुनै सामान परिवर्तन भयो वा पहिले नै अर्डर भइसकेको छ। सूची रिफ्रेस गर्नुहोस्।',
     'ordering.error_empty' => 'अर्डर गर्ने सामान छैन।',
     'ordering.error_supplier' => 'सक्रिय आपूर्तिकर्ता छान्नुहोस्।',
+    'ordering.suggested' => 'सुझाव',
+    'ordering.min_std' => 'न्यू {min} · मानक {std}',
+    'ordering.qty_warn' => 'मात्रा सामान्यभन्दा बढी छ, कृपया जाँच गर्नुहोस्।',
 ];

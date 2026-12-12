@@ -26,9 +26,18 @@ final class CatalogController
         $pdo = Db::pdo();
         $scope = Auth::isSuperAdmin() ? null : (new CatalogScope($pdo))->productIds($u['organization_id'], $u['membership_id']); // R-05
         $rows = (new ProductSearch($pdo))->search($u['organization_id'], $q, I18n::locale(), 8, null, $scope);
+        $rules = [];
+        if ($rows !== []) {
+            $in = implode(',', array_fill(0, count($rows), '?'));
+            $st = $pdo->prepare("SELECT product_id, minimum_stock, standard_quantity FROM product_attributes WHERE organization_id = ? AND product_id IN ($in)");
+            $st->execute(array_merge([$u['organization_id']], array_column($rows, 'id')));
+            foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $a) { $rules[$a['product_id']] = $a; }
+        }
+        $exp = static fn(string $id, ?string $lv): ?float => isset($rules[$id]) ? \Orba\Infra\Needs::expected($rules[$id]['minimum_stock'], $rules[$id]['standard_quantity'], $lv) : null;
         $out = array_map(static fn(array $r): array => [
             'id' => $r['id'], 'name' => $r['name'], 'source' => $r['translated'] ? $r['source'] : '', 'unit' => $r['unit'],
             'thumb' => $r['has_image'] ? '/media/product/' . rawurlencode($r['id']) : null,
+            'exp_low' => $exp($r['id'], 'low'), 'exp_out' => $exp($r['id'], 'out'), 'exp_any' => $exp($r['id'], null),
         ], $rows);
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');

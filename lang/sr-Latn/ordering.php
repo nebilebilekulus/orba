@@ -26,4 +26,7 @@ return [
     'ordering.error_changed' => 'Neka stavka je u međuvremenu promenjena ili već poručena. Osvežite listu.',
     'ordering.error_empty' => 'Nema stavki za poručivanje.',
     'ordering.error_supplier' => 'Izaberite aktivnog dobavljača.',
+    'ordering.suggested' => 'Predlog',
+    'ordering.min_std' => 'min {min} · standard {std}',
+    'ordering.qty_warn' => 'Količina prevazilazi uobičajenu, proveri je.',
 ];

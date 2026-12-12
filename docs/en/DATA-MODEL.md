@@ -1,6 +1,6 @@
 # ORBA data model
 
-[Srpski](../sr/DATA-MODEL.md) · Status: **implemented** (migrations 0001–0010 in the repository; 0001–0007 are applied in the owner's production database, later ones are applied by him with each update)
+[Srpski](../sr/DATA-MODEL.md) · Status: **implemented** (migrations 0001–0011 in the repository; 0001–0007 are applied in the owner's production database, later ones are applied by him with each update)
 
 ## Baseline = PROCURA schema (migration 0001)
 34 tables (+ `schema_migrations`, owned by the Migrator), CHAR(36) UUID keys, multi-tenant (`organization_id`). Groups:
@@ -25,6 +25,7 @@ ORBA numbering starts at 0001 (baseline). `schema_migrations` is owned by the Mi
 | 0008 | `roles.restricts_catalog` (0/1, default 0) and table `product_roles` (role–product) for the role-based catalogue (R-05) — **implemented, tested on a scratch database, not applied in production**. Existing roles stay unrestricted.
 | 0009 | `delivery_photos` (delivery-note photos) and `receiving_settings` (photo policy per organisation/location) — **implemented, tested on a scratch database, not applied in production**. Files are in `storage/delivery-photos/`, not in the database.
 | 0010 | `product_attributes` (indicative price, "for resale" mark per product; `products` stays untouched) and `approval_rules` (one rule per organisation: switch, optional threshold, approver person or role) — **implemented, tested on a scratch database, not applied in production**.
+| 0011 | `product_attributes` gets `minimum_stock`, `standard_quantity`, `price_entered_at`; new `product_price_history` (append-only), `price_age_settings`; `requisition_items.stock_level` (`low` / `out`); permission `pricing.manage` granted to roles that already manage orders or the organisation. |
 
 No existing column is dropped or renamed. A merge never deletes the old supplier row: it is deactivated and re-pointed with history.
 

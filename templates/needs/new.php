@@ -14,7 +14,7 @@
 <ul id="quick-results" class="quick-results" role="listbox" aria-live="polite"></ul></div>
 <h2 class="basket-title"><?= e(t('needs.basket')) ?></h2>
 <p class="muted basket-empty"><?= e(t('needs.basket_empty')) ?></p>
-<ul class="basket" id="basket" data-qty-label="<?= e(t($qty ? 'needs.qty' : 'needs.qty_optional')) ?>" data-qty-ph="<?= e(t('needs.qty_placeholder')) ?>" data-remove="<?= e(t('needs.remove')) ?>" data-required="<?= $qty ? '1' : '0' ?>"></ul>
+<ul class="basket" id="basket" data-qty-label="<?= e(t($qty ? 'needs.qty' : 'needs.qty_optional')) ?>" data-qty-warn="<?= e(t('needs.qty_warn')) ?>" data-level-low="<?= e(t('needs.level_low')) ?>" data-level-out="<?= e(t('needs.level_out')) ?>" data-qty-ph="<?= e(t('needs.qty_placeholder')) ?>" data-remove="<?= e(t('needs.remove')) ?>" data-required="<?= $qty ? '1' : '0' ?>"></ul>
 <button class="btn" type="submit"><?= e(t('needs.send')) ?></button>
 </form>
 <script src="/assets/quick.js" defer></script><script src="/assets/needs.js" defer></script>

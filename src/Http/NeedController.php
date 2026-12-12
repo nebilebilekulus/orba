@@ -46,11 +46,13 @@ final class NeedController
         $loc = (string)($_POST['location_id'] ?? '');
         $mode = $n->modeFor($org, $u['membership_id'], $loc);
         $lines = [];
-        foreach ((array)($_POST['lines'] ?? []) as $l) { if (is_array($l)) { $lines[] = ['product_id' => (string)($l['product_id'] ?? ''), 'quantity' => $l['quantity'] ?? null, 'note' => $l['note'] ?? null]; } }
+        foreach ((array)($_POST['lines'] ?? []) as $l) { if (is_array($l)) { $lines[] = ['product_id' => (string)($l['product_id'] ?? ''), 'quantity' => $l['quantity'] ?? null, 'note' => $l['note'] ?? null, 'level' => $mode === 'quantity' ? null : (string)($l['level'] ?? '')]; } }
+        if ($mode !== 'quantity') { foreach ($lines as $ln) { if ($ln['level'] === '' && $ln['product_id'] !== '') { $levelMissing = true; } } }
         $ap = new Approvals($pdo); $held = null;
         // R-09: baskets worth at least the threshold wait for the approver
         $decide = static function (array $q) use ($ap, $org, &$held): string { $held = $ap->check($org, $q); return $held['required'] ? 'awaiting_approval' : 'requested'; };
-        try { $r = $n->create($org, $u['membership_id'], $loc, $lines, $mode === 'quantity', array_column($locs, 'id'), $_SERVER['REMOTE_ADDR'] ?? '', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''), self::scope($pdo, $u), $decide); }
+        try { if (!empty($levelMissing)) { throw new UserInputException(['needs.error_level']); }
+            $r = $n->create($org, $u['membership_id'], $loc, $lines, $mode === 'quantity', array_column($locs, 'id'), $_SERVER['REMOTE_ADDR'] ?? '', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''), self::scope($pdo, $u), $decide); }
         catch (UserInputException $e) {
             http_response_code(422);
             View::render('needs/new', ['locations' => $locs, 'location' => self::pickLocation($locs, $loc), 'mode' => $mode, 'errors' => $e->keys, 'active' => 'needs']);

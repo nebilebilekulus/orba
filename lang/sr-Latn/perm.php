@@ -36,4 +36,6 @@ return [
     'perm.supplier.manage' => 'Upravljanje dobavljačima i vezama sa proizvodima',
     'perm.supplier.view' => 'Pregled dobavljača',
     'perm.users.manage' => 'Upravljanje korisnicima i članstvima',
+    'perm.group.pricing' => 'Cene i zalihe',
+    'perm.pricing.manage' => 'Cene, minimalna zaliha i standardna količina proizvoda',
 ];

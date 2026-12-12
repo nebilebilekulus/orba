@@ -25,4 +25,13 @@ return [
     'settings.pw_number' => 'Require a digit',
     'settings.pw_symbol' => 'Require a symbol',
     'settings.pw_error_min' => 'The length must be between 4 and 64 characters.',
+    'settings.age_title' => 'Price age',
+    'settings.age_hint' => 'A price older than the first threshold turns orange on the product, older than the second turns red. Each threshold can be switched off; the defaults are 2 and 3 months.',
+    'settings.age_warn' => 'Orange after',
+    'settings.age_alert' => 'Red after',
+    'settings.age_enabled' => 'on',
+    'settings.age_days' => 'days',
+    'settings.age_months' => 'months',
+    'settings.age_error' => 'Enter a valid number (1–3650 days or 1–120 months).',
+    'settings.age_order' => 'The red threshold must not be shorter than the orange one.',
 ];

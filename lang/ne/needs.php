@@ -15,7 +15,7 @@ return [
     'needs.remove' => 'हटाउनुहोस्',
     'needs.send' => 'पठाउनुहोस्',
     'needs.mode_quantity_hint' => 'प्रत्येक सामानको परिमाण लेख्नुहोस्।',
-    'needs.mode_simple_hint' => 'सकिएको सामान मात्र छान्नुहोस्। चाहनुभयो भने परिमाण थप्न सक्नुहुन्छ।',
+    'needs.mode_simple_hint' => 'के कमी छ र सकिन लागेको वा सकियो छान्नुहोस्। चाहनुभए मात्रा थप्न सक्नुहुन्छ।',
     'needs.product' => 'सामान',
     'needs.status' => 'अवस्था',
     'needs.when' => 'कहिले',
@@ -39,4 +39,8 @@ return [
     'needs.error_reason' => 'अर्डरपछि रद्द गर्न कारण लेख्नुहोस्।',
     'needs.cancel_reason' => 'कारण',
     'needs.qty_placeholder' => 'मात्रा',
+    'needs.level_low' => 'सकिन लागेको',
+    'needs.level_out' => 'सकियो',
+    'needs.error_level' => 'प्रत्येक सामानका लागि "सकिन लागेको" वा "सकियो" छान्नुहोस्।',
+    'needs.qty_warn' => 'लेखिएको मात्रा सामान्यभन्दा बढी छ। कृपया सही छ भनी निश्चित गर्नुहोस्।',
 ];

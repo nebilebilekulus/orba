@@ -17,6 +17,7 @@ final class Approvals
     public function __construct(private PDO $pdo)
     {
         class_exists(UserAdmin::class);
+        class_exists(PriceAge::class);
         $this->needs = new Needs($pdo);
     }
 
@@ -114,13 +115,15 @@ final class Approvals
                WHERE r.organization_id = ? AND EXISTS (SELECT 1 FROM requisition_items x WHERE x.requisition_id = r.id AND x.status = 'awaiting_approval') ORDER BY r.requested_at, r.id");
         $st->execute([$orgId]);
         $out = [];
-        $li = $this->pdo->prepare("SELECT ri.id, p.name AS product, ri.requested_quantity AS quantity, un.symbol AS unit, ri.note, pa.indicative_price AS price
+        $age = (new PriceAge($this->pdo))->caseSql($orgId, 'pa.price_entered_at');
+        $li = $this->pdo->prepare("SELECT ri.id, p.name AS product, ri.requested_quantity AS quantity, un.symbol AS unit, ri.note, pa.indicative_price AS price, $age AS price_age
                 FROM requisition_items ri JOIN products p ON p.id = ri.product_id JOIN units_of_measure un ON un.id = ri.unit_id
                 LEFT JOIN product_attributes pa ON pa.product_id = ri.product_id AND pa.organization_id = ri.organization_id
                WHERE ri.requisition_id = ? AND ri.organization_id = ? AND ri.status = 'awaiting_approval' ORDER BY p.name");
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $b) {
             $li->execute([$b['id'], $orgId]);
             $b['lines'] = $li->fetchAll(PDO::FETCH_ASSOC);
+            $b['stale'] = count(array_filter($b['lines'], static fn($l) => $l['price'] !== null && $l['price_age'] === 'alert'));
             $b['total'] = round(array_sum(array_map(static fn($l) => $l['price'] === null ? 0.0 : ($l['quantity'] === null ? 1.0 : (float)$l['quantity']) * (float)$l['price'], $b['lines'])), 2);
             $out[] = $b;
         }

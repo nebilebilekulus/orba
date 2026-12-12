@@ -14,7 +14,7 @@ return [
     'needs.remove' => 'Ukloni',
     'needs.send' => 'Pošalji',
     'needs.mode_quantity_hint' => 'Unesite i količinu za svaki proizvod.',
-    'needs.mode_simple_hint' => 'Dovoljno je da izaberete šta nedostaje. Količinu možete dodati.',
+    'needs.mode_simple_hint' => 'Izaberite šta nedostaje i da li je pri kraju ili nestalo. Količinu možete dodati.',
     'needs.product' => 'Proizvod',
     'needs.status' => 'Status',
     'needs.when' => 'Kada',
@@ -38,4 +38,8 @@ return [
     'needs.error_reason' => 'Za otkazivanje posle poručivanja unesi razlog.',
     'needs.cancel_reason' => 'Razlog',
     'needs.qty_placeholder' => 'količina',
+    'needs.level_low' => 'Pri kraju',
+    'needs.level_out' => 'Nestalo',
+    'needs.error_level' => 'Za svaki proizvod izaberi „Pri kraju“ ili „Nestalo“.',
+    'needs.qty_warn' => 'Uneta količina prevazilazi uobičajenu. Budite sigurni da ste tačno uneli količinu.',
 ];

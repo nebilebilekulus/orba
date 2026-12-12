@@ -52,7 +52,7 @@ final class Needs
     }
 
     /**
-     * @param list<array{product_id:string,quantity?:?string,note?:?string}> $lines
+     * @param list<array{product_id:string,quantity?:?string,note?:?string,level?:?string}> $lines
      * @param list<string> $allowedLocations
      * @return array{requisition_id:?string,request_number:?string,created:list<array{item_id:string,product_id:string}>,conflicts:array<string,array<string,mixed>>}
      */
@@ -63,7 +63,9 @@ final class Needs
         foreach ($lines as $l) {
             $pid = (string)($l['product_id'] ?? '');
             if ($pid === '' || isset($clean[$pid])) { continue; } // the same product twice in one submission counts once
-            $clean[$pid] = ['quantity' => self::quantity($l['quantity'] ?? null, $quantityRequired), 'note' => self::note($l['note'] ?? null)];
+            $lvl = (string)($l['level'] ?? '');
+            if ($lvl !== '' && !in_array($lvl, ['low', 'out'], true)) { throw new UserInputException(['needs.error_level']); }
+            $clean[$pid] = ['quantity' => self::quantity($l['quantity'] ?? null, $quantityRequired), 'note' => self::note($l['note'] ?? null), 'level' => $lvl === '' ? null : $lvl];
         }
         if ($clean === []) { throw new UserInputException(['needs.error_empty']); }
         if (count($clean) > self::MAX_LINES) { throw new UserInputException(['needs.error_too_many']); }
@@ -90,11 +92,11 @@ final class Needs
         try {
             $this->pdo->prepare('INSERT INTO requisitions (id, organization_id, location_id, requested_by_membership_id, request_number, requested_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, NOW(), NOW(), NOW())')
                 ->execute([$reqId, $orgId, $locationId, $actor, $number]);
-            $ins = $this->pdo->prepare("INSERT INTO requisition_items (id, organization_id, requisition_id, product_id, requested_quantity, unit_id, status, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())");
+            $ins = $this->pdo->prepare("INSERT INTO requisition_items (id, organization_id, requisition_id, product_id, requested_quantity, unit_id, status, note, stock_level, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())");
             $lock = $this->pdo->prepare('INSERT IGNORE INTO requisition_demand_locks (organization_id, location_id, product_id, created_at) VALUES (?, ?, ?, NOW())');
             foreach ($todo as $pid => $l) {
                 $iid = UserAdmin::uuid();
-                $ins->execute([$iid, $orgId, $reqId, $pid, $l['quantity'], $units[$pid], $initialStatus, $l['note']]);
+                $ins->execute([$iid, $orgId, $reqId, $pid, $l['quantity'], $units[$pid], $initialStatus, $l['note'], $l['level']]);
                 $lock->execute([$orgId, $locationId, $pid]);
                 $this->history($orgId, $iid, null, $initialStatus, 'created', null, $actor);
                 $created[] = ['item_id' => $iid, 'product_id' => $pid];
@@ -170,7 +172,7 @@ final class Needs
      */
     public function list(string $orgId, ?array $locationIds, ?string $onlyMembership, int $limit = 60, ?array $visibleProducts = null): array
     {
-        $sql = 'SELECT ri.id, ri.status, ri.requested_quantity AS quantity, ri.hold_reason_code, ri.note, r.request_number, r.requested_at, r.requested_by_membership_id,
+        $sql = 'SELECT ri.id, ri.status, ri.requested_quantity AS quantity, ri.hold_reason_code, ri.note, ri.stock_level, r.request_number, r.requested_at, r.requested_by_membership_id,
                        p.id AS product_id, p.name AS product, u.symbol AS unit, l.name AS location, us.full_name AS requester
                   FROM requisition_items ri JOIN requisitions r ON r.id = ri.requisition_id AND r.organization_id = ri.organization_id
                   JOIN products p ON p.id = ri.product_id JOIN units_of_measure u ON u.id = ri.unit_id JOIN locations l ON l.id = r.location_id
@@ -192,6 +194,20 @@ final class Needs
     }
 
     /** Parse a quantity: comma or dot, at most 4 decimals, greater than 0. Empty means "no quantity" unless required. */
+    /**
+     * The usual order quantity for a product, from its minimum stock and standard quantity: "running out" (low) = the standard quantity,
+     * "out" = minimum + standard (the minimum is restored and a standard portion added), no level = the larger of the two (the most that is normal).
+     * With only one of the two set, that one is used; with none there is no rule (null).
+     */
+    public static function expected(?string $minimum, ?string $standard, ?string $level): ?float
+    {
+        $min = $minimum === null || $minimum === '' ? null : (float)$minimum; $std = $standard === null || $standard === '' ? null : (float)$standard;
+        if ($min === null && $std === null) { return null; }
+        if ($level === 'low') { return $std ?? $min; }
+        $sum = ($min ?? 0.0) + ($std ?? 0.0);
+        return $sum;
+    }
+
     public static function quantity(mixed $v, bool $required): ?string
     {
         $s = trim((string)($v ?? ''));

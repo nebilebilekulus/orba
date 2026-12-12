@@ -42,6 +42,9 @@ Cilj: najkraći put od „nestaje“ do „stiglo“, bez gubitka sledljivosti. 
 | R-14 | Otkazivanje: podnosilac svoje trebovanje dok je `requested`; posle porudžbine samo nabavka, uz razlog. |
 | R-15 | Obaveštenja idu podnosiocu na **njegovom jeziku**, preko postojećeg reda: naručeno, primljeno (sa odstupanjem ako ga ima), na čekanju, otkazano. Nabavka ne dobija poruku po svakom trebovanju nego zbirni pregled; odobravaču ide odmah. |
 | R-16 | Rokovi se računaju iz istorije: od trebovanja do porudžbine, od porudžbine do prijema; kašnjenje je kad prođe `expected_delivery_at` bez prijema. |
+| R-20 | Trebovanje bez količine nosi **nivo**: *pri kraju* ili *nestalo* (obavezno u jednostavnom unosu). Nabavka u radnoj listi prvo vidi nivo, *nestalo* pre *pri kraju*. |
+| R-21 | **Uobičajena količina** iz minimalne zalihe i standardne količine proizvoda: pri kraju = standardna; nestalo = minimum + standard; bez nivoa = veća od dve; ako je zadato samo jedno pravilo, ono; ako nijedno, nema pravila. Upisuje se u polje za količinu, a količina iznad nje daje tekstualno upozorenje (ništa se ne blokira), i pri unosu trebovanja i pri poručivanju. Obrazac za poručivanje je unapred popunjen njome kad trebovanje nema količinu. |
+| R-22 | Nabavka (i više) vidi minimum i standard uz proizvod u radnoj listi; korpa za odobravanje sa cenom starijom od crvenog praga označena je kao okvirna. |
 | R-17 | Razlozi čekanja (predlog, u živim podacima ih nema): `no_supplier`, `price_check`, `supplier_out_of_stock`, `awaiting_info`, `other`. |
 | R-18 | Ovaj modul **samo čita katalog**. Nijedna radnja trebovanja ne menja `products` ni dobavljačke veze, osim izričitog „napravi vezu“ iz R-06. |
 | R-19 | „Ide se po robu“ (`pickup`): stavka se zatvara oznakom „kupljeno“ **zajedno sa računom** (iznos i fotografija; fotografija opciona uz upozorenje kao u R-10). Račun je dokument prijema za tu stavku. |

@@ -24,7 +24,7 @@ final class OrderController
         $u = self::guard();
         $pdo = Db::pdo(); $org = $u['organization_id'];
         $sup = $pdo->prepare('SELECT id, name, fulfilment_mode FROM suppliers WHERE organization_id = ? AND is_active = 1 ORDER BY name'); $sup->execute([$org]);
-        View::render('ordering/index', ['w' => (new Ordering($pdo))->worklist($org, self::scope($u)), 'suppliers' => $sup->fetchAll(\PDO::FETCH_ASSOC), 'reasons' => Needs::HOLD_REASONS,
+        View::render('ordering/index', ['w' => (new Ordering($pdo))->worklist($org, self::scope($u)), 'suppliers' => $sup->fetchAll(\PDO::FETCH_ASSOC), 'reasons' => Needs::HOLD_REASONS, 'canPricing' => Auth::can('pricing.manage'),
             'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'orders']);
     }
 

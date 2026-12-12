@@ -30,4 +30,5 @@ return [
     'approvals.mail_approved_body' => 'Tvoja trebovanja su odobrena i idu na poručivanje.',
     'approvals.mail_rejected_subject' => 'ORBA: tvoja trebovanja su odbijena',
     'approvals.mail_rejected_body' => 'Tvoja trebovanja su odbijena i otkazana. Razlog: {reason}',
+    'approvals.stale_prices' => 'Iznos je okviran: {n} cena u korpi je zastarela (crvena na proizvodu), pa stvarni iznos može biti drugačiji.',
 ];

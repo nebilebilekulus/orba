@@ -26,4 +26,7 @@ return [
     'ordering.error_changed' => 'An item was changed or already ordered in the meantime. Refresh the list.',
     'ordering.error_empty' => 'No items to order.',
     'ordering.error_supplier' => 'Choose an active supplier.',
+    'ordering.suggested' => 'Suggested',
+    'ordering.min_std' => 'min {min} · standard {std}',
+    'ordering.qty_warn' => 'The quantity is above the usual one, please check it.',
 ];

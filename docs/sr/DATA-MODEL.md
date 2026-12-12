@@ -1,6 +1,6 @@
 # ORBA model podataka
 
-[English](../en/DATA-MODEL.md) · Status: **implementirano** (migracije 0001–0010 u repozitorijumu; 0001–0007 su primenjene u vlasnikovoj produkcijskoj bazi, ostale on primenjuje uz svako ažuriranje)
+[English](../en/DATA-MODEL.md) · Status: **implementirano** (migracije 0001–0011 u repozitorijumu; 0001–0007 su primenjene u vlasnikovoj produkcijskoj bazi, ostale on primenjuje uz svako ažuriranje)
 
 ## Osnova = PROCURA šema (migracija 0001)
 34 tabele (+ `schema_migrations`, u vlasništvu Migratora), CHAR(36) UUID ključevi, multi-tenant (`organization_id`). Grupe:
@@ -25,6 +25,7 @@ ORBA numeracija počinje od 0001 (osnova). `schema_migrations` vodi Migrator, pa
 | 0008 | `roles.restricts_catalog` (0/1, podrazumevano 0) i tabela `product_roles` (uloga–proizvod) za katalog po ulozi (R-05) — **implementirano, testirano na probnoj bazi, nije primenjeno u produkciji**. Postojeće uloge ostaju neograničene.
 | 0009 | `delivery_photos` (fotografije otpremnice) i `receiving_settings` (pravilo fotografije po organizaciji/lokaciji) — **implementirano, testirano na probnoj bazi, nije primenjeno u produkciji**. Fajlovi su u `storage/delivery-photos/`, ne u bazi.
 | 0010 | `product_attributes` (okvirna cena, oznaka „za dalju prodaju“ po proizvodu; `products` ostaje netaknuta) i `approval_rules` (jedno pravilo po organizaciji: prekidač, opcioni prag, odobravalac osoba ili uloga) — **implementirano, testirano na probnoj bazi, nije primenjeno u produkciji**.
+| 0011 | `product_attributes` dobija `minimum_stock`, `standard_quantity`, `price_entered_at`; nove `product_price_history` (samo dodavanje), `price_age_settings`; `requisition_items.stock_level` (`low` / `out`); dozvola `pricing.manage` data ulogama koje već upravljaju porudžbinama ili organizacijom. |
 
 Nijedna kolona se ne briše ni preimenuje. Spajanje nikad ne briše stari red dobavljača: deaktivira se i preusmerava uz istoriju.
 

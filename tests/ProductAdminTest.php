@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // php tests/ProductAdminTest.php  (needs scratch MariaDB and GD; see MigratorTest for env vars)
-foreach (['Infra/Migrator', 'Infra/MailTransport', 'Infra/MailQueue', 'Core/I18n', 'Core/PasswordPolicy', 'Infra/UserAdmin', 'Infra/ProductSearch', 'Infra/ImageEncoder', 'Infra/ProductAdmin'] as $f) { require __DIR__ . "/../src/$f.php"; }
+foreach (['Infra/Migrator', 'Infra/MailTransport', 'Infra/MailQueue', 'Core/I18n', 'Core/PasswordPolicy', 'Infra/UserAdmin', 'Infra/ProductSearch', 'Infra/ImageEncoder', 'Infra/PriceAge', 'Infra/ProductAdmin'] as $f) { require __DIR__ . "/../src/$f.php"; }
 
 use Orba\Infra\{Migrator, ProductAdmin, ProductSearch, UserInputException};
 

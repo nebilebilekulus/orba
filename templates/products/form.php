@@ -23,9 +23,23 @@ $units = $opt['units']; $cats = $opt['categories'];
 <?php if (!$isNew): ?>
 <form class="card" method="post" action="/products/<?= e($p['id']) ?>/attributes"><?= csrf_field() ?>
 <h2><?= e(t('products.attributes')) ?></h2><p class="muted"><?= e(t('products.attributes_hint')) ?></p>
-<label for="price"><?= e(t('products.price')) ?></label><input id="price" name="indicative_price" type="text" inputmode="decimal" maxlength="14" value="<?= e($p['indicative_price'] === null ? '' : number_format((float)$p['indicative_price'], 2, '.', '')) ?>">
 <label class="check"><input type="checkbox" name="for_resale" value="1"<?= (int)$p['for_resale'] === 1 ? ' checked' : '' ?>> <?= e(t('products.for_resale')) ?></label>
 <button class="btn" type="submit"><?= e(t('products.save')) ?></button></form>
+
+<?php if ($canPricing): $age = (string)($p['price_age'] ?? 'none'); ?>
+<section class="card pricing"><h2><?= e(t('products.pricing_title')) ?></h2><p class="muted"><?= e(t('products.pricing_hint')) ?></p>
+<form method="post" action="/products/<?= e($p['id']) ?>/price"><?= csrf_field() ?>
+<label for="price"><?= e(t('products.price')) ?></label><input id="price" name="price" type="text" inputmode="decimal" maxlength="14" required value="<?= e($p['indicative_price'] === null ? '' : number_format((float)$p['indicative_price'], 2, '.', '')) ?>">
+<p class="price-age price-<?= e($age) ?>"><?= $age === 'none' ? e(t('products.price_none')) : e(t('products.price_last', ['date' => date('d.m.Y', strtotime((string)$p['price_entered_at']))])) . ($age === 'warn' ? ' · ' . e(t('products.price_old_warn')) : ($age === 'alert' ? ' · ' . e(t('products.price_old_alert')) : '')) ?></p>
+<button class="btn" type="submit"><?= e(t('products.price_save')) ?></button></form>
+<?php if ($history !== []): ?><details><summary><?= e(t('products.price_history')) ?></summary><div class="scroll"><table><tbody>
+<?php foreach ($history as $h): ?><tr><td><?= e(date('d.m.Y', strtotime($h['entered_at']))) ?></td><td><?= e(number_format((float)$h['price'], 2, ',', '.')) ?></td><td class="muted"><?= e((string)$h['who']) ?></td></tr><?php endforeach; ?></tbody></table></div></details><?php endif; ?>
+<form method="post" action="/products/<?= e($p['id']) ?>/stock-rules"><?= csrf_field() ?>
+<label for="minst"><?= e(t('products.stock_min')) ?></label><input id="minst" name="minimum_stock" type="text" inputmode="decimal" maxlength="14" value="<?= e($p['minimum_stock'] === null ? '' : (string)(float)$p['minimum_stock']) ?>">
+<label for="stdq"><?= e(t('products.stock_std')) ?></label><input id="stdq" name="standard_quantity" type="text" inputmode="decimal" maxlength="14" value="<?= e($p['standard_quantity'] === null ? '' : (string)(float)$p['standard_quantity']) ?>">
+<p class="muted"><?= e(t('products.stock_hint')) ?></p>
+<button class="btn" type="submit"><?= e(t('products.save')) ?></button></form></section>
+<?php endif; ?>
 
 <form class="card" method="post" action="/products/<?= e($p['id']) ?>/aliases"><?= csrf_field() ?>
 <h2><?= e(t('products.aliases')) ?></h2><p class="muted"><?= e(t('products.aliases_hint')) ?></p>
