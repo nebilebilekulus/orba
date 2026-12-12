@@ -40,11 +40,12 @@ final class Ordering
      */
     public function worklist(string $orgId, ?array $locationIds): array
     {
-        $sql = "SELECT ri.id AS item_id, ri.product_id, ri.requested_quantity AS qty, ri.selected_supplier_id, ri.hold_reason_code, ri.hold_note, ri.note, r.requested_at,
+        $sql = "SELECT ri.id AS item_id, ri.product_id, ri.requested_quantity AS qty, ri.selected_supplier_id, ri.hold_reason_code, ri.hold_note, ri.note, ri.stock_level, pa.minimum_stock, pa.standard_quantity, r.requested_at,
                        p.name AS product, p.base_unit_id, u.symbol AS unit, l.name AS location, us.full_name AS requester
                   FROM requisition_items ri JOIN requisitions r ON r.id = ri.requisition_id AND r.organization_id = ri.organization_id
                   JOIN products p ON p.id = ri.product_id JOIN units_of_measure u ON u.id = ri.unit_id JOIN locations l ON l.id = r.location_id
                   JOIN memberships m ON m.id = r.requested_by_membership_id JOIN users us ON us.id = m.user_id
+                  LEFT JOIN product_attributes pa ON pa.product_id = ri.product_id AND pa.organization_id = ri.organization_id
                  WHERE ri.organization_id = ? AND ri.status = 'requested'";
         $args = [$orgId];
         if ($locationIds !== null) {
@@ -81,7 +82,8 @@ final class Ordering
             $groups[$key] ??= ['supplier' => $sid === null ? null : ['id' => $sid, 'name' => $suppliers[$sid]['name'], 'mode' => $suppliers[$sid]['fulfilment_mode']], 'products' => []];
             $p =& $groups[$key]['products'][$r['product_id']];
             $p ??= ['product_id' => $r['product_id'], 'name' => $r['product'], 'unit' => $r['unit'], 'lines' => [], 'total' => 0.0, 'missing' => 0, 'choices' => $ch];
-            $p['lines'][] = ['item_id' => $r['item_id'], 'location' => $r['location'], 'requester' => $r['requester'], 'at' => $r['requested_at'], 'qty' => $r['qty'], 'note' => $r['note']];
+            $p['lines'][] = ['item_id' => $r['item_id'], 'location' => $r['location'], 'requester' => $r['requester'], 'at' => $r['requested_at'], 'qty' => $r['qty'], 'note' => $r['note'], 'level' => $r['stock_level'], 'expected' => Needs::expected($r['minimum_stock'], $r['standard_quantity'], $r['stock_level'])];
+            $p['minimum'] = $r['minimum_stock']; $p['standard'] = $r['standard_quantity'];
             if ($r['qty'] === null) { $p['missing']++; } else { $p['total'] += (float)$r['qty']; }
             unset($p);
         }

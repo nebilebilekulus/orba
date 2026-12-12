@@ -94,7 +94,7 @@ check('heldCodes = role union direct grants', (function () use ($a, $pdo) {
     return in_array('requisition.create', $h, true) && in_array('roles.manage', $h, true) && in_array('delivery.receive', $h, true);
 })());
 check('no role was deleted by any operation', (int)$pdo->query("SELECT COUNT(*) FROM roles WHERE organization_id='o1'")->fetchColumn() === 6);
-check('permissions table untouched (5 rows)', (int)$pdo->query('SELECT COUNT(*) FROM permissions')->fetchColumn() === 5);
+check('permissions table untouched (5 test rows plus the migration pricing.manage)', (int)$pdo->query('SELECT COUNT(*) FROM permissions')->fetchColumn() === 6);
 
 echo $fail === 0 ? "ALL OK\n" : "$fail FAILED\n";
 exit($fail === 0 ? 0 : 1);

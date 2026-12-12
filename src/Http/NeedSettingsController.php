@@ -46,6 +46,22 @@ final class NeedSettingsController
         View::redirect('/settings/password');
     }
 
+    public static function priceAge(): void
+    {
+        $u = self::guard();
+        View::render('settings/price_age', ['s' => (new \Orba\Infra\PriceAge(Db::pdo()))->get($u['organization_id']), 'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'settings']);
+    }
+
+    public static function savePriceAge(): void
+    {
+        $u = self::guard(true);
+        try {
+            (new \Orba\Infra\PriceAge(Db::pdo()))->save($u['organization_id'], $u['membership_id'], $_POST, $_SERVER['REMOTE_ADDR'] ?? '', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+            Session::flash('done', t('settings.saved'));
+        } catch (\Orba\Infra\UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/settings/price-age');
+    }
+
     public static function save(): void
     {
         $u = self::guard(true);

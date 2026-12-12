@@ -8,7 +8,7 @@
     list.textContent = '';
     if (!items.length) { var li = document.createElement('li'); li.className = 'quick-empty'; li.textContent = box.dataset.empty; list.appendChild(li); return; }
     items.forEach(function (it) {
-      var li = document.createElement('li'); li.setAttribute('role', 'option'); li.tabIndex = 0; li.dataset.id = it.id; li.dataset.thumb = it.thumb || ''; li.dataset.unit = it.unit || '';
+      var li = document.createElement('li'); li.setAttribute('role', 'option'); li.tabIndex = 0; li.dataset.id = it.id; li.dataset.thumb = it.thumb || ''; li.dataset.expLow = it.exp_low == null ? '' : it.exp_low; li.dataset.expOut = it.exp_out == null ? '' : it.exp_out; li.dataset.expAny = it.exp_any == null ? '' : it.exp_any; li.dataset.unit = it.unit || '';
       var pic = document.createElement('span'); pic.className = 'quick-pic';
       if (it.thumb) { var img = document.createElement('img'); img.src = it.thumb; img.alt = ''; img.width = 40; img.height = 40; img.loading = 'lazy'; pic.appendChild(img); }
       var txt = document.createElement('span'); txt.className = 'quick-txt';
@@ -29,6 +29,6 @@
   input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 120); });
   list.addEventListener('click', function (ev) {
     var li = ev.target.closest('li[data-id]'); if (!li) return;
-    document.dispatchEvent(new CustomEvent('quick:pick', { detail: { id: li.dataset.id, name: li.querySelector('strong').textContent, thumb: li.dataset.thumb, unit: li.dataset.unit } }));
+    document.dispatchEvent(new CustomEvent('quick:pick', { detail: { id: li.dataset.id, name: li.querySelector('strong').textContent, thumb: li.dataset.thumb, unit: li.dataset.unit, expLow: li.dataset.expLow, expOut: li.dataset.expOut, expAny: li.dataset.expAny } }));
   });
 })();

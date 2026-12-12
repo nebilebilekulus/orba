@@ -1,6 +1,6 @@
 <?php
 return [
-    'settings.needs_title' => 'Unos potreba',
+    'settings.needs_title' => 'Unos trebovanja',
     'settings.needs_hint' => 'Jednostavan unos: samo šta nedostaje. Unos sa količinom: količina je obavezna. Prednost: uloga, pa lokacija, pa cela organizacija. Bez podešavanja važi unos sa količinom.',
     'settings.org' => 'Cela organizacija',
     'settings.locations' => 'Po lokaciji',
@@ -25,4 +25,13 @@ return [
     'settings.pw_number' => 'Traži cifru',
     'settings.pw_symbol' => 'Traži simbol',
     'settings.pw_error_min' => 'Dužina mora biti između 4 i 64 znaka.',
+    'settings.age_title' => 'Starost cene',
+    'settings.age_hint' => 'Cena starija od praga na proizvodu postaje narandžasta, a starija od drugog praga crvena. Svaki prag se može isključiti; zadato je 2 i 3 meseca.',
+    'settings.age_warn' => 'Narandžasto posle',
+    'settings.age_alert' => 'Crveno posle',
+    'settings.age_enabled' => 'uključeno',
+    'settings.age_days' => 'dana',
+    'settings.age_months' => 'meseci',
+    'settings.age_error' => 'Unesi ispravan broj (1–3650 dana ili 1–120 meseci).',
+    'settings.age_order' => 'Crveni prag ne sme biti kraći od narandžastog.',
 ];

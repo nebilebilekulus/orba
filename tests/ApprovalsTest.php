@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // php tests/ApprovalsTest.php  (needs scratch MariaDB; see MigratorTest for env vars)
-foreach (['Infra/Migrator', 'Infra/MailTransport', 'Infra/MailQueue', 'Core/I18n', 'Core/PasswordPolicy', 'Infra/UserAdmin', 'Infra/ProductSearch', 'Infra/ImageEncoder', 'Infra/ProductAdmin', 'Infra/Needs', 'Infra/Ordering', 'Infra/Notifier', 'Infra/Approvals'] as $f) { require __DIR__ . "/../src/$f.php"; }
+foreach (['Infra/Migrator', 'Infra/MailTransport', 'Infra/MailQueue', 'Core/I18n', 'Core/PasswordPolicy', 'Infra/UserAdmin', 'Infra/ProductSearch', 'Infra/ImageEncoder', 'Infra/PriceAge', 'Infra/ProductAdmin', 'Infra/Needs', 'Infra/Ordering', 'Infra/Notifier', 'Infra/Approvals'] as $f) { require __DIR__ . "/../src/$f.php"; }
 \Orba\Core\I18n::init(__DIR__ . '/../lang', 'sr-Latn');
 
 use Orba\Infra\{Approvals, Migrator, Needs, Ordering, ProductAdmin, UserInputException};

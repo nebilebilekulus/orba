@@ -29,7 +29,9 @@ final class ProductController
     private static function form(?array $p, array $errors, array $u, array $keep = []): void
     {
         $a = self::admin();
-        View::render('products/form', ['p' => $p, 'opt' => $a->options($u['organization_id']), 'errors' => $errors, 'keep' => $keep,
+        $canPricing = Auth::can('pricing.manage');
+        View::render('products/form', ['p' => $p, 'opt' => $a->options($u['organization_id']), 'errors' => $errors, 'keep' => $keep, 'canPricing' => $canPricing,
+            'history' => $canPricing && $p && ($p['id'] ?? '') !== '' ? $a->priceHistory($u['organization_id'], (string)$p['id']) : [],
             'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'products']);
     }
 
@@ -47,7 +49,7 @@ final class ProductController
         $page = max(1, (int)($_GET['page'] ?? 1));
         $sup = (string)($_GET['supplier'] ?? '');
         $r = $a->list($u['organization_id'], $q, $cat, $st, self::PER_PAGE, ($page - 1) * self::PER_PAGE, $sup);
-        View::render('products/index', ['rows' => $r['rows'], 'total' => $r['total'], 'page' => $page, 'pages' => max(1, (int)ceil($r['total'] / self::PER_PAGE)), 'q' => $q, 'cat' => $cat, 'status' => $st, 'sup' => $sup, 'unlinked' => $a->unlinkedCount($u['organization_id']),
+        View::render('products/index', ['rows' => $r['rows'], 'total' => $r['total'], 'page' => $page, 'pages' => max(1, (int)ceil($r['total'] / self::PER_PAGE)), 'q' => $q, 'cat' => $cat, 'status' => $st, 'sup' => $sup, 'unlinked' => $a->unlinkedCount($u['organization_id']), 'canPricing' => Auth::can('pricing.manage'),
             'suppliers' => $a->options($u['organization_id'])['suppliers'], 'categories' => $a->categories($u['organization_id']), 'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'products']);
     }
 
@@ -133,7 +135,32 @@ final class ProductController
     public static function attributes(array $p): void
     {
         $u = self::guard(true); [$ip, $ua] = self::ctx(); $id = (string)($p['id'] ?? '');
-        try { self::admin()->setAttributes($u['organization_id'], $u['membership_id'], $id, (string)($_POST['indicative_price'] ?? ''), ($_POST['for_resale'] ?? '') === '1', $ip, $ua); Session::flash('done', t('products.saved')); }
+        try { self::admin()->setResale($u['organization_id'], $u['membership_id'], $id, ($_POST['for_resale'] ?? '') === '1', $ip, $ua); Session::flash('done', t('products.saved')); }
+        catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/products/' . $id);
+    }
+
+    private static function pricingGuard(): array
+    {
+        $u = self::guard(true);
+        if (!Auth::can('pricing.manage')) { http_response_code(403); exit(t('app.forbidden')); }
+        return $u;
+    }
+
+    /** POST /products/{id}/price: a price entry (the same price again is a confirmation). */
+    public static function price(array $p): void
+    {
+        $u = self::pricingGuard(); [$ip, $ua] = self::ctx(); $id = (string)($p['id'] ?? '');
+        try { self::admin()->setPrice($u['organization_id'], $u['membership_id'], $id, (string)($_POST['price'] ?? ''), $ip, $ua); Session::flash('done', t('products.price_saved')); }
+        catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/products/' . $id);
+    }
+
+    /** POST /products/{id}/stock-rules: minimum stock and standard quantity. */
+    public static function stockRules(array $p): void
+    {
+        $u = self::pricingGuard(); [$ip, $ua] = self::ctx(); $id = (string)($p['id'] ?? '');
+        try { self::admin()->setStockRules($u['organization_id'], $u['membership_id'], $id, (string)($_POST['minimum_stock'] ?? ''), (string)($_POST['standard_quantity'] ?? ''), $ip, $ua); Session::flash('done', t('products.saved')); }
         catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
         View::redirect('/products/' . $id);
     }

@@ -31,4 +31,5 @@ return [
     'approvals.mail_approved_body' => 'तपाईंका आवश्यकता स्वीकृत भए र अर्डरमा गए।',
     'approvals.mail_rejected_subject' => 'ORBA: तपाईंका आवश्यकता अस्वीकृत भए',
     'approvals.mail_rejected_body' => 'तपाईंका आवश्यकता अस्वीकृत भई रद्द गरिए। कारण: {reason}',
+    'approvals.stale_prices' => 'रकम अनुमानित हो: टोकरीमा {n} मूल्य पुरानो छ (सामानमा रातो), त्यसैले वास्तविक रकम फरक हुन सक्छ।',
 ];

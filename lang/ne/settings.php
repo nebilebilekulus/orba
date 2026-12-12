@@ -26,4 +26,13 @@ return [
     'settings.pw_number' => 'अंक आवश्यक',
     'settings.pw_symbol' => 'चिन्ह आवश्यक',
     'settings.pw_error_min' => 'लम्बाइ ४ देखि ६४ अक्षरको बीचमा हुनुपर्छ।',
+    'settings.age_title' => 'मूल्यको उमेर',
+    'settings.age_hint' => 'पहिलो सीमाभन्दा पुरानो मूल्य सुन्तला रङको, दोस्रो सीमाभन्दा पुरानो रातो हुन्छ। प्रत्येक सीमा बन्द गर्न सकिन्छ; सामान्य २ र ३ महिना हो।',
+    'settings.age_warn' => 'सुन्तला रङ पछि',
+    'settings.age_alert' => 'रातो पछि',
+    'settings.age_enabled' => 'सक्रिय',
+    'settings.age_days' => 'दिन',
+    'settings.age_months' => 'महिना',
+    'settings.age_error' => 'मान्य संख्या लेख्नुहोस् (१–३६५० दिन वा १–१२० महिना)।',
+    'settings.age_order' => 'रातो सीमा सुन्तला सीमाभन्दा छोटो हुनु हुँदैन।',
 ];

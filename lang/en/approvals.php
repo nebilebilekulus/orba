@@ -30,4 +30,5 @@ return [
     'approvals.mail_approved_body' => 'Your needs were approved and go to ordering.',
     'approvals.mail_rejected_subject' => 'ORBA: your needs were rejected',
     'approvals.mail_rejected_body' => 'Your needs were rejected and cancelled. Reason: {reason}',
+    'approvals.stale_prices' => 'The amount is indicative: {n} price(s) in the basket are out of date (red on the product), so the real amount may differ.',
 ];

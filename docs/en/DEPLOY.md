@@ -66,3 +66,6 @@ Upload the changed files. *Products → Connect groups* works like *Connect supp
 
 ## Update 18: password rules (no migration)
 Upload the changed files. *Settings → Password rules* sets the minimum length (default now 4, was a fixed 8) and the required kinds of characters. The table already exists in the database, so no migration is needed.
+
+## Update 19: procurement data, levels, Trebovanja (migration 0011)
+Upload the changed files, then as Super Admin → backup → *Apply migrations* (0011: price history and age settings, minimum stock and standard quantity, need level, permission `pricing.manage`). Product page: *Price and stock* (only for roles with `pricing.manage`, which also need `catalog.manage` to open the product page). *Settings → Price age* sets the orange and red thresholds. Entering a need without a quantity asks for *running low* or *out*. The Serbian interface now says *Trebovanja* instead of *Potrebe*.

@@ -37,4 +37,6 @@ return [
     'perm.supplier.manage' => 'आपूर्तिकर्ता र सामान सम्बन्ध व्यवस्थापन गर्न',
     'perm.supplier.view' => 'आपूर्तिकर्ता हेर्न',
     'perm.users.manage' => 'प्रयोगकर्ता र सदस्यता व्यवस्थापन गर्न',
+    'perm.group.pricing' => 'मूल्य र मौज्दात',
+    'perm.pricing.manage' => 'सामानको मूल्य, न्यूनतम मौज्दात र मानक मात्रा',
 ];

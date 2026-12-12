@@ -40,10 +40,12 @@ final class ProductAdmin
         $st = $this->pdo->prepare("SELECT COUNT(*) FROM products p WHERE $where");
         $st->execute($args);
         $total = (int)$st->fetchColumn();
-        $st = $this->pdo->prepare("SELECT p.id, p.name, p.sku, p.is_active, p.image_path, c.name AS category, u.symbol AS unit,
+        $age = (new PriceAge($this->pdo))->caseSql($orgId, 'pa.price_entered_at');
+        $st = $this->pdo->prepare("SELECT p.id, p.name, p.sku, p.is_active, p.image_path, c.name AS category, u.symbol AS unit, pa.indicative_price AS price, pa.price_entered_at, $age AS price_age,
                 (SELECT s.name FROM product_suppliers ps JOIN suppliers s ON s.id = ps.supplier_id WHERE ps.product_id = p.id AND ps.is_active = 1 ORDER BY ps.is_preferred DESC, s.name LIMIT 1) AS supplier,
                 (SELECT COUNT(*) FROM product_suppliers ps WHERE ps.product_id = p.id AND ps.is_active = 1) AS suppliers
               FROM products p JOIN units_of_measure u ON u.id = p.base_unit_id LEFT JOIN product_categories c ON c.id = p.category_id AND c.organization_id = p.organization_id
+              LEFT JOIN product_attributes pa ON pa.product_id = p.id AND pa.organization_id = p.organization_id
              WHERE $where ORDER BY p.is_active DESC, p.name LIMIT " . max(1, min(200, $limit)) . ' OFFSET ' . max(0, $offset));
         $st->execute($args);
         return ['rows' => $st->fetchAll(PDO::FETCH_ASSOC), 'total' => $total];
@@ -59,10 +61,11 @@ final class ProductAdmin
         $a = $this->pdo->prepare('SELECT alias FROM product_search_aliases WHERE product_id = ? AND organization_id = ? ORDER BY alias');
         $a->execute([$id, $orgId]);
         $p['aliases'] = $a->fetchAll(PDO::FETCH_COLUMN);
-        $at = $this->pdo->prepare('SELECT indicative_price, for_resale FROM product_attributes WHERE organization_id = ? AND product_id = ?');
+        $at = $this->pdo->prepare("SELECT indicative_price, for_resale, minimum_stock, standard_quantity, price_entered_at, " . (new PriceAge($this->pdo))->caseSql($orgId, 'price_entered_at') . " AS price_age FROM product_attributes WHERE organization_id = ? AND product_id = ?");
         $at->execute([$orgId, $id]);
-        $a2 = $at->fetch(PDO::FETCH_ASSOC) ?: ['indicative_price' => null, 'for_resale' => 0];
+        $a2 = $at->fetch(PDO::FETCH_ASSOC) ?: ['indicative_price' => null, 'for_resale' => 0, 'minimum_stock' => null, 'standard_quantity' => null, 'price_entered_at' => null, 'price_age' => 'none'];
         $p['indicative_price'] = $a2['indicative_price']; $p['for_resale'] = (int)$a2['for_resale'];
+        $p['minimum_stock'] = $a2['minimum_stock']; $p['standard_quantity'] = $a2['standard_quantity']; $p['price_entered_at'] = $a2['price_entered_at']; $p['price_age'] = $a2['price_age'];
         $l = $this->pdo->prepare('SELECT ps.id, ps.supplier_id, s.name AS supplier, ps.order_unit_id, ps.units_per_order_unit, ps.supplier_sku, ps.supplier_product_name, ps.is_preferred, ps.is_active
                                     FROM product_suppliers ps JOIN suppliers s ON s.id = ps.supplier_id WHERE ps.product_id = ? AND ps.organization_id = ? ORDER BY ps.is_active DESC, ps.is_preferred DESC, s.name');
         $l->execute([$id, $orgId]);
@@ -152,10 +155,109 @@ final class ProductAdmin
                 $this->pdo->prepare('INSERT INTO product_attributes (organization_id, product_id, indicative_price, for_resale, updated_by_membership_id, updated_at) VALUES (?,?,?,?,?,NOW())
                                      ON DUPLICATE KEY UPDATE indicative_price = VALUES(indicative_price), for_resale = VALUES(for_resale), updated_by_membership_id = VALUES(updated_by_membership_id), updated_at = NOW()')
                     ->execute([$orgId, $productId, $new['indicative_price'], $new['for_resale'], $actor]);
+                if ($new['indicative_price'] !== $cur['indicative_price']) { $this->recordPrice($orgId, $actor, $productId, $new['indicative_price']); }
                 $this->audit($orgId, $actor, 'product.attributes', $productId, $cur, $new, $ip, $ua);
             }
             $this->pdo->commit();
         } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
+    }
+
+    /** Stamp the price entry (date) and append it to the history; a cleared price clears the date. Caller holds the transaction. */
+    private function recordPrice(string $orgId, ?string $actor, string $productId, ?string $price): void
+    {
+        if ($price === null) {
+            $this->pdo->prepare('UPDATE product_attributes SET price_entered_at = NULL WHERE organization_id = ? AND product_id = ?')->execute([$orgId, $productId]);
+            return;
+        }
+        $this->pdo->prepare('UPDATE product_attributes SET price_entered_at = NOW() WHERE organization_id = ? AND product_id = ?')->execute([$orgId, $productId]);
+        $this->pdo->prepare('INSERT INTO product_price_history (id, organization_id, product_id, price, entered_by_membership_id, entered_at) VALUES (?,?,?,?,?,NOW())')
+            ->execute([UserAdmin::uuid(), $orgId, $productId, $price, $actor]);
+    }
+
+    private function ensureAttributes(string $orgId, ?string $actor, string $productId): void
+    {
+        $this->pdo->prepare('INSERT IGNORE INTO product_attributes (organization_id, product_id, for_resale, updated_by_membership_id, updated_at) VALUES (?,?,0,?,NOW())')->execute([$orgId, $productId, $actor]);
+    }
+
+    /** Only the "for resale" flag (the price has its own entry point, setPrice). */
+    public function setResale(string $orgId, ?string $actor, string $productId, bool $forResale, string $ip = '', string $ua = ''): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $this->lockProduct($orgId, $productId);
+            $this->ensureAttributes($orgId, $actor, $productId);
+            $st = $this->pdo->prepare('SELECT for_resale FROM product_attributes WHERE organization_id = ? AND product_id = ? FOR UPDATE');
+            $st->execute([$orgId, $productId]);
+            $cur = (int)$st->fetchColumn();
+            if ($cur !== ($forResale ? 1 : 0)) {
+                $this->pdo->prepare('UPDATE product_attributes SET for_resale = ?, updated_by_membership_id = ?, updated_at = NOW() WHERE organization_id = ? AND product_id = ?')->execute([$forResale ? 1 : 0, $actor, $orgId, $productId]);
+                $this->audit($orgId, $actor, 'product.attributes', $productId, ['for_resale' => $cur], ['for_resale' => $forResale ? 1 : 0], $ip, $ua);
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
+    }
+
+    /**
+     * A price entry. Entering the same price again is a confirmation: the date is renewed and the entry goes into the history.
+     * @throws UserInputException
+     */
+    public function setPrice(string $orgId, ?string $actor, string $productId, string $price, string $ip = '', string $ua = ''): void
+    {
+        $price = trim(str_replace(',', '.', $price));
+        if (!preg_match('/^\d{1,10}(\.\d{1,2})?$/', $price) || (float)$price <= 0) { throw new UserInputException(['products.error_price']); }
+        $price = number_format((float)$price, 2, '.', '');
+        $this->pdo->beginTransaction();
+        try {
+            $this->lockProduct($orgId, $productId);
+            $this->ensureAttributes($orgId, $actor, $productId);
+            $st = $this->pdo->prepare('SELECT indicative_price FROM product_attributes WHERE organization_id = ? AND product_id = ? FOR UPDATE');
+            $st->execute([$orgId, $productId]);
+            $old = $st->fetchColumn();
+            $old = $old === false || $old === null ? null : number_format((float)$old, 2, '.', '');
+            $this->pdo->prepare('UPDATE product_attributes SET indicative_price = ?, updated_by_membership_id = ?, updated_at = NOW() WHERE organization_id = ? AND product_id = ?')->execute([$price, $actor, $orgId, $productId]);
+            $this->recordPrice($orgId, $actor, $productId, $price);
+            $this->audit($orgId, $actor, 'product.price', $productId, ['indicative_price' => $old], ['indicative_price' => $price, 'confirmed' => $old === $price], $ip, $ua);
+            $this->pdo->commit();
+        } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
+    }
+
+    /**
+     * Minimum stock (what should always be at hand) and standard quantity (what is ordered in one go). Both optional; empty clears.
+     * @throws UserInputException
+     */
+    public function setStockRules(string $orgId, ?string $actor, string $productId, ?string $minimum, ?string $standard, string $ip = '', string $ua = ''): void
+    {
+        $norm = static function (?string $v): ?string {
+            $v = trim(str_replace(',', '.', (string)$v));
+            if ($v === '') { return null; }
+            if (!preg_match('/^\d{1,10}(\.\d{1,2})?$/', $v) || (float)$v <= 0) { throw new UserInputException(['products.error_stock_rule']); }
+            return number_format((float)$v, 2, '.', '');
+        };
+        $min = $norm($minimum); $std = $norm($standard);
+        $this->pdo->beginTransaction();
+        try {
+            $this->lockProduct($orgId, $productId);
+            $this->ensureAttributes($orgId, $actor, $productId);
+            $st = $this->pdo->prepare('SELECT minimum_stock, standard_quantity FROM product_attributes WHERE organization_id = ? AND product_id = ? FOR UPDATE');
+            $st->execute([$orgId, $productId]);
+            $c = $st->fetch(PDO::FETCH_ASSOC);
+            $cur = ['minimum_stock' => $c['minimum_stock'] === null ? null : number_format((float)$c['minimum_stock'], 2, '.', ''), 'standard_quantity' => $c['standard_quantity'] === null ? null : number_format((float)$c['standard_quantity'], 2, '.', '')];
+            $new = ['minimum_stock' => $min, 'standard_quantity' => $std];
+            if ($cur !== $new) {
+                $this->pdo->prepare('UPDATE product_attributes SET minimum_stock = ?, standard_quantity = ?, updated_by_membership_id = ?, updated_at = NOW() WHERE organization_id = ? AND product_id = ?')->execute([$min, $std, $actor, $orgId, $productId]);
+                $this->audit($orgId, $actor, 'product.stock_rules', $productId, $cur, $new, $ip, $ua);
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
+    }
+
+    /** @return list<array{price:string,entered_at:string,who:?string}> newest first */
+    public function priceHistory(string $orgId, string $productId, int $limit = 12): array
+    {
+        $st = $this->pdo->prepare('SELECT h.price, h.entered_at, u.full_name AS who FROM product_price_history h LEFT JOIN memberships m ON m.id = h.entered_by_membership_id LEFT JOIN users u ON u.id = m.user_id
+                                    WHERE h.organization_id = ? AND h.product_id = ? ORDER BY h.entered_at DESC, h.id LIMIT ' . max(1, min(100, $limit)));
+        $st->execute([$orgId, $productId]);
+        return $st->fetchAll(PDO::FETCH_ASSOC);
     }
 
     // ---------------------------------------------------------------- aliases

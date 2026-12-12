@@ -7,7 +7,7 @@
 <div class="card"><div class="scroll"><table class="stack"><thead><tr><th><?= e(t('needs.product')) ?></th><th><?= e(t('needs.qty')) ?></th><th><?= e(t('needs.location')) ?></th><th><?= e(t('needs.status')) ?></th><th><?= e(t('needs.when')) ?></th><th></th></tr></thead><tbody>
 <?php foreach ($rows as $r): $mine = $r['requested_by_membership_id'] === $me; $open = in_array($r['status'], ['requested', 'awaiting_approval'], true); ?>
 <tr><td><strong><?= e($r['product']) ?></strong><?= $scopeLoc ? '<br><small class="muted">' . e($r['requester']) . '</small>' : '' ?></td>
-<td data-label="<?= e(t('needs.qty')) ?>"><?= $r['quantity'] === null ? '–' : e((string)(float)$r['quantity']) . ' ' . e($r['unit']) ?></td><td data-label="<?= e(t('needs.location')) ?>"><?= e($r['location']) ?></td>
+<td data-label="<?= e(t('needs.qty')) ?>"><?= $r['quantity'] === null ? '–' : e((string)(float)$r['quantity']) . ' ' . e($r['unit']) ?><?= $r['stock_level'] ? ' <span class="stock-level ' . e($r['stock_level']) . '">' . e(t('needs.level_' . $r['stock_level'])) . '</span>' : '' ?></td><td data-label="<?= e(t('needs.location')) ?>"><?= e($r['location']) ?></td>
 <td data-label="<?= e(t('needs.status')) ?>"><?= e(t('status.' . $r['status'])) ?><?= $r['hold_reason_code'] ? '<br><small class="muted">' . e(t('hold.' . $r['hold_reason_code'])) . '</small>' : '' ?></td>
 <td data-label="<?= e(t('needs.when')) ?>"><?= e(date('d.m. H:i', strtotime($r['requested_at']))) ?></td>
 <td class="actions"><?php if ($r['status'] === 'requested' && ($mine || $canManage)): ?>

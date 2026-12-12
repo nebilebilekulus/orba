@@ -36,4 +36,6 @@ return [
     'perm.supplier.manage' => 'Manage suppliers and product links',
     'perm.supplier.view' => 'View suppliers',
     'perm.users.manage' => 'Manage users and memberships',
+    'perm.group.pricing' => 'Prices and stock',
+    'perm.pricing.manage' => 'Prices, minimum stock and standard quantity of products',
 ];

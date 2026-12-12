@@ -10,11 +10,11 @@
 <div class="scroll"><table><thead><tr><?php if (!$g['supplier']): ?><th></th><?php endif; ?><th><?= e(t('needs.product')) ?></th><th><?= e(t('ordering.where')) ?></th><th><?= e(t('ordering.requested')) ?></th><?php if ($g['supplier']): ?><th><?= e(t('ordering.ordered_qty')) ?></th><?php endif; ?></tr></thead><tbody>
 <?php foreach ($g['products'] as $p): foreach ($p['lines'] as $i => $l): ?>
 <tr><?php if (!$g['supplier']): ?><td><input type="checkbox" name="items[]" value="<?= e($l['item_id']) ?>" aria-label="<?= e($p['name']) ?>"></td><?php endif; ?>
-<td><?= $i === 0 ? '<strong>' . e($p['name']) . '</strong>' : '' ?></td>
+<td><?= $i === 0 ? '<strong>' . e($p['name']) . '</strong>' . ($canPricing && ($p['minimum'] !== null || $p['standard'] !== null) ? '<br><small class="muted">' . e(t('ordering.min_std', ['min' => $p['minimum'] === null ? '–' : (float)$p['minimum'], 'std' => $p['standard'] === null ? '–' : (float)$p['standard']])) . '</small>' : '') : '' ?></td>
 <td><?= e($l['location']) ?><br><small class="muted"><?= e($l['requester']) ?> · <?= e(date('d.m. H:i', strtotime($l['at']))) ?></small><?= $l['note'] ? '<br><small>' . e($l['note']) . '</small>' : '' ?></td>
-<td><?= $l['qty'] === null ? '–' : e((string)(float)$l['qty']) . ' ' . e($p['unit']) ?></td>
-<?php if ($g['supplier']): ?><td><input name="qty[<?= e($l['item_id']) ?>]" type="text" inputmode="decimal" size="6" required value="<?= $l['qty'] === null ? '' : e((string)(float)$l['qty']) ?>" placeholder="<?= e($p['unit']) ?>" aria-label="<?= e($p['name']) ?>">
-</td><?php endif; ?></tr>
+<td><?= $l['qty'] === null ? '–' : e((string)(float)$l['qty']) . ' ' . e($p['unit']) ?><?= $l['level'] ? ' <span class="stock-level ' . e($l['level']) . '">' . e(t('needs.level_' . $l['level'])) . '</span>' : '' ?></td>
+<?php if ($g['supplier']): ?><td><input name="qty[<?= e($l['item_id']) ?>]" type="text" inputmode="decimal" size="6" required value="<?= $l['qty'] !== null ? e((string)(float)$l['qty']) : ($l['expected'] !== null ? e((string)$l['expected']) : '') ?>" data-expected="<?= $l['expected'] === null ? '' : e((string)$l['expected']) ?>" placeholder="<?= e($p['unit']) ?>" aria-label="<?= e($p['name']) ?>">
+<small class="order-warn" hidden><?= e(t('ordering.qty_warn')) ?></small></td><?php endif; ?></tr>
 <?php endforeach; endforeach; ?></tbody></table></div>
 <?php if ($g['supplier']): ?><button class="btn" type="submit"><?= e(t('ordering.order')) ?></button><?php endif; ?>
 <?php if (!$g['supplier']): ?><label for="sup-<?= e($sid ?: 'none') ?>"><?= e(t('ordering.choose')) ?></label>
@@ -38,3 +38,4 @@
 <?php foreach ($w['held'] as $h): ?><tr><td><strong><?= e($h['product']) ?></strong><br><small class="muted"><?= e($h['location']) ?></small></td><td><?= e(t('hold.' . $h['hold_reason_code'])) ?><?= $h['hold_note'] ? '<br><small>' . e($h['hold_note']) . '</small>' : '' ?></td>
 <td><form method="post" action="/orders/hold" class="inline"><?= csrf_field() ?><input type="hidden" name="item_id" value="<?= e($h['item_id']) ?>"><input type="hidden" name="reason" value=""><button class="btn secondary" type="submit"><?= e(t('ordering.release')) ?></button></form></td></tr>
 <?php endforeach; ?></tbody></table></div></section><?php endif; ?>
+<script src="/assets/ordering.js" defer></script>

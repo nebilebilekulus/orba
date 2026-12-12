@@ -42,6 +42,9 @@ Goal: the shortest path from "running out" to "arrived", without losing traceabi
 | R-14 | Cancelling: the requester their own need while `requested`; after ordering only procurement, with a reason. |
 | R-15 | Notifications go to the requester **in their language**, through the existing queue: ordered, received (with the deviation if any), on hold, cancelled. Procurement gets a digest rather than a message per need; the approver is notified immediately. |
 | R-16 | Lead times come from history: need to order, order to receipt; late means `expected_delivery_at` has passed without receipt. |
+| R-20 | A need entered without a quantity carries a **level**: *running low* or *out* (required in simple entry). Procurement sees the level first in the worklist, *out* before *running low*. |
+| R-21 | **Usual quantity** from the product's minimum stock and standard quantity: running low = standard; out = minimum + standard; no level = the larger of the two; with one rule only, that one; with none there is no rule. It fills the quantity field, and a quantity above it shows a text warning (nothing is blocked), both when entering a need and when ordering. The order form is prefilled with it when the need has no quantity. |
+| R-22 | Procurement (and higher) see minimum and standard next to the product in the worklist; an approval basket with a price older than the red threshold is flagged as indicative. |
 | R-17 | Hold reasons (proposal; none exist in live data): `no_supplier`, `price_check`, `supplier_out_of_stock`, `awaiting_info`, `other`. |
 | R-18 | This module **only reads the catalogue**. No requisition action changes `products` or supplier links, except the explicit "create link" from R-06. |
 | R-19 | "To collect" (`pickup`): the item is closed by a "bought" mark **together with the receipt** (amount and photo; the photo is optional with a warning as in R-10). The receipt is the receiving document for that item. |

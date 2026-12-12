@@ -14,7 +14,7 @@ return [
     'needs.remove' => 'Remove',
     'needs.send' => 'Send',
     'needs.mode_quantity_hint' => 'Enter a quantity for each product.',
-    'needs.mode_simple_hint' => 'Just pick what is missing. You may add a quantity.',
+    'needs.mode_simple_hint' => 'Choose what is missing and whether it is running low or out. You may add a quantity.',
     'needs.product' => 'Product',
     'needs.status' => 'Status',
     'needs.when' => 'When',
@@ -37,4 +37,9 @@ return [
     'needs.created_waiting' => 'Sent for approval: {n} (estimated {total}). It is ordered only once approved.',
     'needs.error_reason' => 'Enter a reason to cancel after ordering.',
     'needs.cancel_reason' => 'Reason',
+    'needs.qty_placeholder' => 'quantity',
+    'needs.level_low' => 'Running low',
+    'needs.level_out' => 'Out',
+    'needs.error_level' => 'Choose "Running low" or "Out" for every product.',
+    'needs.qty_warn' => 'The quantity entered is above the usual one. Please make sure it is correct.',
 ];

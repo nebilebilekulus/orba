@@ -30,7 +30,7 @@ return [
     'roles.catalog_restricted' => 'Katalog: ograničen',
     'roles.catalog_saved' => 'Katalog uloge je sačuvan.',
     'roles.restricts' => 'Ograniči ovu ulogu na izabrane proizvode',
-    'roles.restricts_hint' => 'Ograničena uloga vidi samo označene proizvode (u pretrazi i u svojim potrebama). Korisnik sa više uloga vidi uniju, a ako ima ijednu neograničenu ulogu, vidi ceo katalog. Proizvodi se ne menjaju.',
+    'roles.restricts_hint' => 'Ograničena uloga vidi samo označene proizvode (u pretrazi i u svojim trebovanjima). Korisnik sa više uloga vidi uniju, a ako ima ijednu neograničenu ulogu, vidi ceo katalog. Proizvodi se ne menjaju.',
     'roles.restricts_empty' => 'Uloga je ograničena, a nijedan proizvod nije označen: korisnici samo sa ovom ulogom neće videti nijedan proizvod.',
     'roles.select_group' => 'Cela grupa',
     'roles.no_category' => 'Bez grupe',
