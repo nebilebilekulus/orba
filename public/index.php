@@ -94,6 +94,7 @@ $r->post('/needs', static fn() => NeedController::store());
 $r->post('/needs/{id}/cancel', static fn(array $p) => NeedController::cancel($p));
 $r->post('/needs/{id}/add', static fn(array $p) => NeedController::add($p));
 $r->get('/orders', static fn() => OrderController::index());
+$r->get('/shopping', static fn() => OrderController::shopping());
 $r->post('/orders/supplier', static fn() => OrderController::supplier());
 $r->post('/orders/hold', static fn() => OrderController::hold());
 $r->post('/orders/place', static fn() => OrderController::place());

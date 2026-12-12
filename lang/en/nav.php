@@ -26,4 +26,5 @@ return [
     'nav.group_catalog' => 'Catalogue',
     'nav.group_admin' => 'Administration',
     'nav.group_system' => 'System',
+    'nav.shopping' => 'Shopping list',
 ];
