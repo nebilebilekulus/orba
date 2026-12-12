@@ -60,3 +60,6 @@ Upload the changed files. *Needs*: where procurement sees an ordered need it can
 
 ## Update 16: add supplier (no migration)
 Upload the changed files. *Suppliers* has a *New supplier* button (name, PIB, fulfilment mode, optional phone and e-mail). The same name or PIB cannot be entered twice; link products to the new supplier under *Products → Connect suppliers*.
+
+## Update 17: connect groups (no migration)
+Upload the changed files. *Products → Connect groups* works like *Connect suppliers*: tick products (the default filter shows those without a group), choose a group, save. Products already in the group are skipped, every change is audited, and an empty choice removes the group. Hygienists see only products of their own group, so grouping decides what they see.

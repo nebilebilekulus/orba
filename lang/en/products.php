@@ -89,4 +89,11 @@ return [
     'products.price' => 'Indicative price (empty = none)',
     'products.for_resale' => 'Goods for resale',
     'products.error_price' => 'The price must be a positive number (at most two decimals).',
+    'products.group_page' => 'Connect groups',
+    'products.group_hint' => 'Tick products, choose a group and save: all ticked products move into it at once. The default filter shows products without a group.',
+    'products.ungrouped_count' => 'Without a group: {n}',
+    'products.group_to' => 'Move to group',
+    'products.group_remove' => 'remove group',
+    'products.group_save' => 'Put in group',
+    'products.group_done' => 'Moved: {changed}, already in that group: {unchanged}.',
 ];

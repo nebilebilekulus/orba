@@ -1,5 +1,5 @@
 <div class="page-head"><div><div class="kicker"><?= e(t('nav.admin')) ?></div><h1><?= e(t('products.title')) ?></h1></div>
-<div class="actions"><a class="btn secondary" href="/products/link"><?= e(t('products.link_page')) ?><?= $unlinked > 0 ? ' <span class="badge">' . (int)$unlinked . '</span>' : '' ?></a> <a class="btn secondary" href="/categories"><?= e(t('products.categories')) ?></a> <a class="btn" href="/products/new"><?= e(t('products.new')) ?></a></div></div>
+<div class="actions"><a class="btn secondary" href="/products/link"><?= e(t('products.link_page')) ?><?= $unlinked > 0 ? ' <span class="badge">' . (int)$unlinked . '</span>' : '' ?></a> <a class="btn secondary" href="/products/group"><?= e(t('products.group_page')) ?></a> <a class="btn secondary" href="/categories"><?= e(t('products.categories')) ?></a> <a class="btn" href="/products/new"><?= e(t('products.new')) ?></a></div></div>
 <?php if ($done): ?><p class="alert ok" role="status"><?= e($done) ?></p><?php endif; ?>
 <?php if ($error): ?><p class="alert bad" role="alert"><?= e($error) ?></p><?php endif; ?>
 <?php if ($unlinked > 0 && $sup !== 'none'): ?><p class="alert warn"><?= e(t('products.unlinked_hint', ['n' => $unlinked])) ?> <a href="/products?supplier=none"><?= e(t('products.show_unlinked')) ?></a></p><?php endif; ?>

@@ -286,6 +286,50 @@ final class ProductAdmin
         return $res;
     }
 
+    /**
+     * Put many products into one group at once (the "connect groups" page). $categoryId '' removes the group.
+     * Products already in that group are left alone; the change is audited per product (old and new group).
+     * @param list<string> $productIds up to 500
+     * @return array{changed:int,unchanged:int}
+     */
+    public function bulkCategory(string $orgId, ?string $actor, array $productIds, string $categoryId, string $ip = '', string $ua = ''): array
+    {
+        $productIds = array_values(array_unique(array_map('strval', $productIds)));
+        if ($productIds === []) { throw new UserInputException(['products.error_bulk_none']); }
+        if (count($productIds) > 500) { throw new UserInputException(['products.error_bulk_many']); }
+        if ($categoryId !== '') {
+            $st = $this->pdo->prepare('SELECT COUNT(*) FROM product_categories WHERE id = ? AND organization_id = ? AND is_active = 1');
+            $st->execute([$categoryId, $orgId]);
+            if ((int)$st->fetchColumn() !== 1) { throw new UserInputException(['products.error_category']); }
+        }
+        $new = $categoryId === '' ? null : $categoryId; $res = ['changed' => 0, 'unchanged' => 0];
+        $this->pdo->beginTransaction();
+        try {
+            $in = implode(',', array_fill(0, count($productIds), '?'));
+            $st = $this->pdo->prepare("SELECT id, category_id FROM products WHERE organization_id = ? AND id IN ($in) FOR UPDATE");
+            $st->execute(array_merge([$orgId], $productIds));
+            $cur = $st->fetchAll(PDO::FETCH_KEY_PAIR);
+            if (count($cur) !== count($productIds)) { throw new UserInputException(['products.error_not_found']); }
+            $up = $this->pdo->prepare('UPDATE products SET category_id = ?, updated_at = NOW() WHERE id = ? AND organization_id = ?');
+            foreach ($cur as $pid => $old) {
+                if (($old === '' ? null : $old) === $new) { $res['unchanged']++; continue; }
+                $up->execute([$new, $pid, $orgId]);
+                $this->audit($orgId, $actor, 'product.update', (string)$pid, ['category_id' => $old], ['category_id' => $new, 'bulk' => true], $ip, $ua);
+                $res['changed']++;
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
+        return $res;
+    }
+
+    /** How many active products have no group (the work left on the "connect groups" page). */
+    public function ungroupedCount(string $orgId): int
+    {
+        $st = $this->pdo->prepare('SELECT COUNT(*) FROM products WHERE organization_id = ? AND is_active = 1 AND category_id IS NULL');
+        $st->execute([$orgId]);
+        return (int)$st->fetchColumn();
+    }
+
     /** How many active products have no active supplier link (the work left on the "connect products" page). */
     public function unlinkedCount(string $orgId): int
     {

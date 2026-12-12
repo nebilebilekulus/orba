@@ -89,4 +89,11 @@ return [
     'products.price' => 'Okvirna cena (prazno = nema)',
     'products.for_resale' => 'Roba za dalju prodaju',
     'products.error_price' => 'Cena mora biti pozitivan broj (najviše dve decimale).',
+    'products.group_page' => 'Poveži grupe',
+    'products.group_hint' => 'Čekiraj proizvode, izaberi grupu i sačuvaj: svi čekirani odjednom prelaze u nju. Podrazumevani filter su proizvodi bez grupe.',
+    'products.ungrouped_count' => 'Bez grupe: {n}',
+    'products.group_to' => 'Prebaci u grupu',
+    'products.group_remove' => 'skini grupu',
+    'products.group_save' => 'Upiši u grupu',
+    'products.group_done' => 'Premešteno: {changed}, već u toj grupi: {unchanged}.',
 ];

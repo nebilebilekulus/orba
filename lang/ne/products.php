@@ -90,4 +90,11 @@ return [
     'products.price' => 'अनुमानित मूल्य (खाली = छैन)',
     'products.for_resale' => 'पुनर्बिक्रीका लागि सामान',
     'products.error_price' => 'मूल्य धनात्मक संख्या हुनुपर्छ (बढीमा दुई दशमलव)।',
+    'products.group_page' => 'समूह जोड्नुहोस्',
+    'products.group_hint' => 'सामान चिन्ह लगाउनुहोस्, समूह छान्नुहोस् र सुरक्षित गर्नुहोस्: चिन्ह लगाइएका सबै एकैपटक त्यो समूहमा जान्छन्। समूह नभएका सामान पहिले देखिन्छन्।',
+    'products.ungrouped_count' => 'समूह नभएका: {n}',
+    'products.group_to' => 'समूहमा सार्नुहोस्',
+    'products.group_remove' => 'समूह हटाउनुहोस्',
+    'products.group_save' => 'समूहमा राख्नुहोस्',
+    'products.group_done' => 'सारियो: {changed}, पहिले नै त्यही समूहमा: {unchanged}।',
 ];
