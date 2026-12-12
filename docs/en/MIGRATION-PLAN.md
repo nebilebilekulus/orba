@@ -1,6 +1,6 @@
 # Migration plan: PROCURA → ORBA
 
-[Srpski](../sr/MIGRATION-PLAN.md) · Status: **proposed**. The PROCURA production database is live: it is treated as read-only source data.
+[Srpski](../sr/MIGRATION-PLAN.md) · Status: **rehearsed, not performed**. The PROCURA production database is live: it is treated as read-only source data.
 
 1. **Fresh dump** from the owner right before the switch (phpMyAdmin export). Never committed to git.
 2. **Backup check:** the dump is stored by the owner; its SHA-256 is recorded in the import report.
@@ -15,3 +15,6 @@ Data changes after the dump (people keep ordering) are handled by a second dump 
 
 ## Tool
 `php tools/import-procura.php DUMP.sql` runs a dry run (writes nothing). `--run` imports into an **empty** ORBA database in one transaction, compares row counts per table with the dump, checks every foreign key and rolls back on any mismatch. `schema_migrations` is never taken from the dump. Status: **implemented and tested** on synthetic fixtures and, locally, on the production dump of 2026-12-10 01:25 (all 31 data tables matched, 0 orphan rows). Not yet run on the real ORBA server.
+
+## Cut-over rules (confirmed by the owner, 12 Dec 2026)
+Based on the compare screen (*System → Compare with PROCURA*, writes nothing). Needs, orders, receipts and status history come from PROCURA (a merged supplier is redirected to the kept one). Audit logs and login attempts are united by content, with new ids (three login-attempt ids collide with different content). Suppliers, roles, role assignments, settings and translations stay as they are in ORBA. Users stay as in ORBA; only a later `last_login_at` from PROCURA is taken. PROCURA is frozen read-only on the night, a fresh dump is taken, and ORBA is the master afterwards; PROCURA stays as a read-only archive. **The executing step is not built**: it needs the real dump and a first run in rehearsal mode without writes, then the owner's explicit go-ahead.

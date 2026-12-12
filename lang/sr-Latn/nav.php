@@ -21,4 +21,9 @@ return [
     'nav.approvals' => 'Odobravanja',
     'nav.approval_settings' => 'Odobravanje potreba',
     'nav.reports' => 'Rokovi isporuke',
+    'nav.menu' => 'Meni',
+    'nav.group_work' => 'Rad',
+    'nav.group_catalog' => 'Katalog',
+    'nav.group_admin' => 'Administracija',
+    'nav.group_system' => 'Sistem',
 ];

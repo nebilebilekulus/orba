@@ -6,34 +6,34 @@ ORBA — by Pantić & Claude
 
 ## Status
 
-Foundation phase. Nothing here is deployed. ORBA is the successor of PROCURA
-(`nebilebilekulus/procura`), which stays in production until ORBA reaches
-feature parity and the data is migrated and verified.
+Running at `orba.pantic.rs`, deployed by the owner. It is the successor of PROCURA (`nebilebilekulus/procura`), which stays in production, untouched, until the data is moved and verified. Working today (each item tested on a scratch database; production confirmation noted in `docs/en/DEPLOY.md`): users and roles, role-based catalogue, product and supplier administration, needs (simple or with quantity), approval by indicative price, ordering, receiving with delivery-note photo and resale confirmation, lead-time report, e-mail notifications through a queue, Serbian / English / Nepali interface. **Not built:** the cut-over from PROCURA (only a read-only compare screen exists), Telegram, standard quantities, the remaining notifications.
 
 ## What it is
 
-A requisition-driven procurement system: locations request goods, procurement
-orders them, locations confirm receipt per delivery note, and every step leaves an
-audit trail. It is not an accounting system: no postings, no payments.
+A requisition-driven procurement system: locations request goods, procurement orders them, locations confirm receipt per delivery note, and every step leaves an audit trail. It is not an accounting system: no postings, no payments.
 
-## Planned stack (proposal, not yet confirmed)
+## Stack
 
-PHP 8.5, MariaDB, cPanel hosting (no terminal, no cron by default), multilingual
-from day one (Serbian Latin + English, no hardcoded strings), CI on GitHub Actions.
+PHP 8.5 (no framework, no Composer), MariaDB, cPanel hosting without SSH (deploy = upload a zip, apply migrations from the admin page), one cron job every 15 minutes for the mail queue, CI on GitHub Actions. No text outside `lang/`; mobile first.
 
 ## Documentation
 
-- [docs/DECISIONS.md](docs/DECISIONS.md): business decisions carried over from PROCURA
-- [docs/CREDITS.md](docs/CREDITS.md): who built what, and how PROCURA relates to ORBA
+English in `docs/en`, Serbian in `docs/sr` (same file names; `php tools/check-docs.php` checks parity):
+ARCHITECTURE, DATA-MODEL, REQUISITIONS (rules R-01…R-19), PRODUCTS, ROLES, USERS, I18N, MIGRATION-PLAN, DEPLOY (first install and numbered updates), `adr/`.
+Also [docs/DECISIONS.md](docs/DECISIONS.md) (business decisions carried over from PROCURA) and [docs/CREDITS.md](docs/CREDITS.md).
+
+## Checks before a commit
+
+`php tools/check-i18n.php`, `php tools/check-docs.php`, and the tests in `tests/` (they need a scratch MariaDB; see the CI workflow for the variables).
 
 ---
 
 ## Srpski
 
-**ORBA** (Order, Receive, Balance, Audit) je sistem za nabavku u ugostiteljstvu
-sa više lokacija. Naslednik je aplikacije PROCURA, koja ostaje u produkciji dok
-ORBA ne dostigne isti nivo i dok se podaci ne prenesu i provere.
+**ORBA** (Order, Receive, Balance, Audit) je sistem za nabavku u ugostiteljstvu sa više lokacija. Naslednik je aplikacije PROCURA, koja ostaje u produkciji, netaknuta, dok se podaci ne prenesu i provere.
 
-Trenutna faza: temelji. Ništa još nije pušteno u rad.
+Radi na `orba.pantic.rs` (otpremio vlasnik). Radi: korisnici i uloge, katalog po ulozi, administracija proizvoda i dobavljača, potrebe (jednostavno ili sa količinom), odobravanje po okvirnoj ceni, poručivanje, prijem sa fotografijom otpremnice i potvrdom za robu za prodaju, izveštaj o rokovima isporuke, e-mail obaveštenja kroz red, interfejs na srpskom, engleskom i nepalskom. **Nije građeno:** prelazak iz PROCURE (postoji samo ekran poređenja, samo za čitanje), Telegram, standardne količine, ostala obaveštenja.
+
+Dokumentacija: `docs/sr` (isti nazivi fajlova kao u `docs/en`).
 
 ORBA — by Pantić & Claude

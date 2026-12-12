@@ -6,4 +6,6 @@ return [
     'notify.event_requisition_on_hold' => 'माग रोकिएको छ',
     'notify.event_delivery_ready_to_confirm' => 'आपूर्ति प्राप्ति पुष्टि गर्न बाँकी',
     'notify.event_procurement_daily_digest' => 'खरिदका लागि दैनिक सारांश',
+    'notify.event_approval_requested' => 'एउटा टोकरी तपाईंको स्वीकृति पर्खँदैछ',
+    'notify.event_approval_decided' => 'तपाईंका आवश्यकतामाथि निर्णय',
 ];

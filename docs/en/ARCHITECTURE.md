@@ -2,7 +2,7 @@
 
 **ORBA — Order · Receive · Balance · Audit** · [Srpski](../sr/ARCHITECTURE.md)
 
-Status: **proposed**. Nothing here is implemented or deployed yet.
+Status: **implemented**; the app runs on `orba.pantic.rs` (deployed by the owner, updates confirmed by him up to the connect-suppliers page). Telegram, web push and the cut-over from PROCURA are **not built**.
 
 ## Environment (facts from the owner)
 - cPanel shared hosting, PHP 8.5, MariaDB 10.11, no SSH, no terminal. Target: `orba.pantic.rs`.
@@ -12,14 +12,13 @@ Status: **proposed**. Nothing here is implemented or deployed yet.
 ## Layers
 ```
 public/        entry point, static assets
-src/Core       router, config, i18n, session, CSRF, DB
-src/Domain     rules without database or HTTP (requisition, ordering, receiving)
-src/Infra      PDO repositories, migrations, mail, Telegram, import
+src/Infra      services over PDO: needs, ordering, receiving, approvals, metrics, product and supplier admin, roles, users, mail queue, migrator, PROCURA import/compare
+src/Core       router support, config, i18n, session, CSRF, auth, DB
 src/Http       controllers, forms
 templates/     presentation only, text via t()
-lang/          sr-Latn, en (no UI text outside lang/)
+lang/          sr-Latn (default), en, ne (Nepali, machine draft); no UI text outside lang/
 database/migrations/   numbered SQL, never edited after release
-tools/         cron.php, check-i18n.php, check-docs.php, import tools
+tools/         cron.php (mail queue), check-i18n.php, check-docs.php, import-procura.php
 ```
 
 ## Principles
@@ -38,5 +37,8 @@ tools/         cron.php, check-i18n.php, check-docs.php, import tools
 | Location manager | own location requisitions, receiving | mobile + desktop |
 | Employee | create requisitions, track own | **mobile first** |
 
+## Screens and layout
+One layout for every screen: on phones a top bar with a menu drawer (opened by the button, closed by tapping outside or Escape), on desktop a fixed side menu. The menu is grouped (Work, Catalogue, Administration, System) and shows only what the user's permissions allow; badges count needs waiting to be ordered and baskets waiting for approval. Tables marked `stack` become one block per row on narrow screens (each value carries its heading). Without JavaScript the menu stays a plain list.
+
 ## Notifications
-E-mail through own SMTP client and `mail_queue` (ADR-0004), Telegram through a **new** ORBA bot (not the personal one), optional web push later. SMS/Viber are off until the owner approves a cost (see ADR-0004).
+E-mail through own SMTP client and `mail_queue` (ADR-0004), sent by `tools/cron.php`; implemented events: approval requested / decided. Telegram through a **new** ORBA bot (not the personal one) is planned and needs HTTPS and a token, optional web push later. SMS/Viber are off until the owner approves a cost (see ADR-0004).

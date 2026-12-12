@@ -1,26 +1,57 @@
-<?php $u = \Orba\Core\Auth::user(); $active = $active ?? ''; ?>
+<?php
+$u = \Orba\Core\Auth::user(); $active = $active ?? '';
+$can = static fn(string $p): bool => \Orba\Core\Auth::can($p);
+$sa = \Orba\Core\Auth::isSuperAdmin();
+$pdo = \Orba\Core\Db::pdo(); $org = $u['organization_id'] ?? ''; $mid = $u['membership_id'] ?? '';
+// badge counters are best effort: a menu must never break a page
+$ordersN = 0; $apprN = 0; $apprOn = false;
+try {
+    if ($can('purchase_order.manage')) { $ordersN = (new \Orba\Infra\Ordering($pdo))->count($org, $sa ? null : \Orba\Infra\LocationAccess::ids($pdo, $org, $mid)); }
+    $ap = new \Orba\Infra\Approvals($pdo);
+    $apprOn = ($ap->rule($org)['is_enabled'] ?? false) && $ap->canApprove($org, $mid, $sa);
+    if ($apprOn) { $apprN = $ap->pendingCount($org); }
+} catch (\Throwable $e) { /* no badges */ }
+$link = static function (string $href, string $key, string $id, int $badge = 0) use ($active): string {
+    return '<li><a href="' . $href . '"' . ($active === $id ? ' aria-current="page"' : '') . '>' . e(t($key)) . ($badge > 0 ? ' <span class="badge">' . $badge . '</span>' : '') . '</a></li>';
+};
+$groups = [];
+$work = '';
+if ($can('requisition.create') || $can('requisition.view_own')) { $work .= $link('/needs', 'nav.needs', 'needs'); }
+if ($apprOn) { $work .= $link('/approvals', 'nav.approvals', 'approvals', $apprN); }
+if ($can('purchase_order.manage')) { $work .= $link('/orders', 'nav.orders', 'orders', $ordersN); }
+if ($can('delivery.receive')) { $work .= $link('/receiving', 'nav.receiving', 'receiving'); }
+if ($can('purchase_order.manage')) { $work .= $link('/reports', 'nav.reports', 'reports'); }
+$groups['nav.group_work'] = $work;
+$cat = '';
+if ($can('catalog.manage')) { $cat .= $link('/products', 'nav.products', 'products'); }
+if ($can('supplier.manage')) { $cat .= $link('/suppliers', 'nav.suppliers', 'suppliers'); }
+$cat .= $link('/catalog/quick', 'nav.quick', 'quick');
+$groups['nav.group_catalog'] = $cat;
+$adm = '';
+if ($can('organization.manage')) { $adm .= $link('/settings/needs', 'nav.settings', 'settings'); }
+if ($can('users.manage')) { $adm .= $link('/users', 'nav.users', 'users'); }
+if ($can('roles.manage')) { $adm .= $link('/roles', 'nav.roles', 'roles'); }
+$groups['nav.group_admin'] = $adm;
+if ($sa) { $groups['nav.group_system'] = $link('/system/migrations', 'nav.system', 'system') . $link('/system/import', 'nav.import', 'import') . $link('/system/compare', 'nav.compare', 'compare') . $link('/system/mail', 'nav.mail', 'mail'); }
+$here = $active !== '' && ($l = t('nav.' . $active)) !== 'nav.' . $active ? $l : '';
+$alert = $ordersN + $apprN;
+?>
 <!doctype html>
-<html lang="<?= e(\Orba\Core\I18n::locale()) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ORBA</title><link rel="stylesheet" href="/assets/app.css"></head>
-<body><div class="shell">
-<aside class="side"><div class="brand"><strong>ORBA</strong><span><?= e(t('app.tagline')) ?></span></div>
-<nav class="menu"><ul>
-<li><a href="/" <?= $active === 'dashboard' ? 'aria-current="page"' : '' ?>><?= e(t('nav.dashboard')) ?></a></li>
-<?php if (\Orba\Core\Auth::can('requisition.create') || \Orba\Core\Auth::can('requisition.view_own')): ?><li><a href="/needs" <?= $active === 'needs' ? 'aria-current="page"' : '' ?>><?= e(t('nav.needs')) ?></a></li><?php endif; ?>
-<?php if (\Orba\Core\Auth::can('purchase_order.manage')): $__c = (new \Orba\Infra\Ordering(\Orba\Core\Db::pdo()))->count($u['organization_id'], \Orba\Core\Auth::isSuperAdmin() ? null : \Orba\Infra\LocationAccess::ids(\Orba\Core\Db::pdo(), $u['organization_id'], $u['membership_id'])); ?><li><a href="/orders" <?= $active === 'orders' ? 'aria-current="page"' : '' ?>><?= e(t('nav.orders')) ?><?= $__c > 0 ? ' <span class="badge">' . (int)$__c . '</span>' : '' ?></a></li><?php endif; ?>
-<?php $__ap = new \Orba\Infra\Approvals(\Orba\Core\Db::pdo()); if ($__ap->canApprove($u['organization_id'], $u['membership_id'], \Orba\Core\Auth::isSuperAdmin()) && ($__ap->rule($u['organization_id'])['is_enabled'] ?? false)): $__n = $__ap->pendingCount($u['organization_id']); ?><li><a href="/approvals" <?= $active === 'approvals' ? 'aria-current="page"' : '' ?>><?= e(t('nav.approvals')) ?><?= $__n > 0 ? ' <span class="badge">' . (int)$__n . '</span>' : '' ?></a></li><?php endif; ?>
-<?php if (\Orba\Core\Auth::can('purchase_order.manage')): ?><li><a href="/reports" <?= $active === 'reports' ? 'aria-current="page"' : '' ?>><?= e(t('nav.reports')) ?></a></li><?php endif; ?>
-<?php if (\Orba\Core\Auth::can('delivery.receive')): ?><li><a href="/receiving" <?= $active === 'receiving' ? 'aria-current="page"' : '' ?>><?= e(t('nav.receiving')) ?></a></li><?php endif; ?>
-<?php if (\Orba\Core\Auth::can('organization.manage')): ?><li><a href="/settings/needs" <?= $active === 'settings' ? 'aria-current="page"' : '' ?>><?= e(t('nav.settings')) ?></a></li><?php endif; ?>
-<?php if (\Orba\Core\Auth::can('catalog.manage')): ?><li><a href="/products" <?= $active === 'products' ? 'aria-current="page"' : '' ?>><?= e(t('nav.products')) ?></a></li><?php endif; ?>
-<?php if (\Orba\Core\Auth::can('supplier.manage')): ?><li><a href="/suppliers" <?= $active === 'suppliers' ? 'aria-current="page"' : '' ?>><?= e(t('nav.suppliers')) ?></a></li><?php endif; ?>
-<li><a href="/catalog/quick" <?= $active === 'quick' ? 'aria-current="page"' : '' ?>><?= e(t('nav.quick')) ?></a></li>
-<?php if (\Orba\Core\Auth::can('users.manage')): ?><li><a href="/users" <?= $active === 'users' ? 'aria-current="page"' : '' ?>><?= e(t('nav.users')) ?></a></li><?php endif; ?>
-<?php if (\Orba\Core\Auth::can('roles.manage')): ?><li><a href="/roles" <?= $active === 'roles' ? 'aria-current="page"' : '' ?>><?= e(t('nav.roles')) ?></a></li><?php endif; ?>
-<?php if (\Orba\Core\Auth::isSuperAdmin()): ?><li><a href="/system/migrations" <?= $active === 'system' ? 'aria-current="page"' : '' ?>><?= e(t('nav.system')) ?></a></li><li><a href="/system/import"><?= e(t('nav.import')) ?></a></li><li><a href="/system/compare"><?= e(t('nav.compare')) ?></a></li><li><a href="/system/mail"><?= e(t('nav.mail')) ?></a></li><?php endif; ?>
-</ul></nav>
+<html lang="<?= e(\Orba\Core\I18n::locale()) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1d2433">
+<title><?= e(($here !== '' ? $here . ' · ' : '') . 'ORBA') ?></title><link rel="stylesheet" href="/assets/app.css"><script>document.documentElement.classList.add('js')</script></head>
+<body><a class="skip" href="#main"><?= e(t('app.skip')) ?></a>
+<header class="topbar"><button class="burger" type="button" aria-controls="menu" aria-expanded="false" aria-label="<?= e(t('nav.menu')) ?>"><span></span><span></span><span></span><?= $alert > 0 ? '<i class="dot" aria-hidden="true"></i>' : '' ?></button>
+<strong class="topbar-brand">ORBA</strong><span class="topbar-title"><?= e($here) ?></span></header>
+<div class="shell">
+<aside class="side" id="menu"><div class="brand"><strong>ORBA</strong><span><?= e(t('app.tagline')) ?></span></div>
+<nav class="menu" aria-label="<?= e(t('nav.menu')) ?>">
+<ul><li><a href="/" <?= $active === 'dashboard' ? 'aria-current="page"' : '' ?>><?= e(t('nav.dashboard')) ?></a></li></ul>
+<?php foreach ($groups as $gk => $items): if ($items === '') { continue; } ?><h3 class="menu-group"><?= e(t($gk)) ?></h3><ul><?= $items ?></ul><?php endforeach; ?>
+</nav>
 <div class="side-foot"><a href="/account"><?= e($u['name'] ?? '') ?></a>
 <?= lang_switcher() ?>
 <form method="post" action="/logout"><?= csrf_field() ?><button class="link" type="submit"><?= e(t('nav.logout')) ?></button></form>
 <span><?= e(t('app.footer')) ?></span></div></aside>
-<main class="content"><?= draft_notice() ?><?= $content ?></main></div></body></html>
+<div class="scrim" hidden></div>
+<main class="content" id="main"><?= draft_notice() ?><?= $content ?></main></div>
+<script src="/assets/nav.js" defer></script></body></html>

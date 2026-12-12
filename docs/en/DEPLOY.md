@@ -1,6 +1,6 @@
 # First install on orba.pantic.rs
 
-[Srpski](../sr/DEPLOY.md) · Status: **proposed, not yet performed on the server**
+[Srpski](../sr/DEPLOY.md) · Status: **performed by the owner on `orba.pantic.rs`**; the updates below were uploaded by him one by one (those up to 12 reported working). Before wide use: HTTPS (AutoSSL in cPanel), `upload_max_filesize` of at least 12M (delivery-note photos), `setup_token` set to `''`, `secret` rotated, `storage/` writable and not public.
 
 1. cPanel: create the subdomain `orba.pantic.rs` (document root = the `public` folder), an empty MariaDB database and a user with all privileges on it. Select PHP 8.5 in MultiPHP and click Apply.
 2. Upload the package (all folders next to `public/`). Copy `config/config.example.php` to `config/config.php` and fill in database, `secret` (long random), `smtp`, `super_admin_emails` (your e-mail) and `setup_token` (20+ random characters). Never send these values in chat.

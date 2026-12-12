@@ -1,6 +1,6 @@
 # Plan migracije: PROCURA → ORBA
 
-[English](../en/MIGRATION-PLAN.md) · Status: **predloženo**. PROCURA produkciona baza je živa: tretira se kao izvor samo za čitanje.
+[English](../en/MIGRATION-PLAN.md) · Status: **probano, nije izvedeno**. PROCURA produkciona baza je živa: tretira se kao izvor samo za čitanje.
 
 1. **Svež dump** od vlasnika neposredno pre prelaska (phpMyAdmin izvoz). Nikad u git.
 2. **Provera rezervne kopije:** dump čuva vlasnik; njegov SHA-256 upisuje se u izveštaj uvoza.
@@ -15,3 +15,6 @@ Promene posle dump-a (ljudi i dalje naručuju) rešavaju se drugim dump-om i pon
 
 ## Alat
 `php tools/import-procura.php DUMP.sql` radi probno pokretanje (ništa ne upisuje). `--run` uvozi u **praznu** ORBA bazu u jednoj transakciji, poredi broj redova po tabeli sa dump-om, proverava svaki strani ključ i poništava sve pri bilo kom neslaganju. `schema_migrations` se nikad ne uzima iz dump-a. Status: **implementirano i testirano** na izmišljenim primerima i lokalno na produkcionom dump-u od 10.12.2026 01:25 (svih 31 tabela sa podacima se poklopilo, 0 siročadi). Još nije pokrenuto na pravom ORBA serveru.
+
+## Pravila prelaska (potvrdio vlasnik, 12. 12. 2026)
+Oslanjaju se na ekran poređenja (*Sistem → Poređenje sa PROCUROM*, ne upisuje ništa). Potrebe, porudžbine, prijemi i istorija statusa dolaze iz PROCURE (spojeni dobavljač se preusmerava na zadržanog). Audit log i pokušaji prijave se objedinjuju po sadržaju, sa novim id-jevima (tri id-a pokušaja prijave se sudaraju sa različitim sadržajem). Dobavljači, uloge, dodele uloga, podešavanja i prevodi ostaju kako su u ORBA-i. Korisnici ostaju kao u ORBA-i; iz PROCURE se uzima samo kasniji `last_login_at`. PROCURA se te noći zamrzava (samo čitanje), uzima se svež dump i posle toga je ORBA glavna; PROCURA ostaje arhiva samo za čitanje. **Izvršni korak nije građen**: traži pravi dump i prvi prolaz u probnom režimu bez upisa, pa izričitu saglasnost vlasnika.
