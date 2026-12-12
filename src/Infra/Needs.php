@@ -124,15 +124,27 @@ final class Needs
     }
 
     /** R-14: the requester cancels their own need while it has not been ordered; someone who manages needs can cancel any such need. */
-    public function cancel(string $orgId, string $actor, string $itemId, ?string $reason, bool $canManage): void
+    /**
+     * R-14: the requester cancels their own need while it is requested / awaiting approval; location managers may cancel those too.
+     * After ordering (status ordered_pending_delivery, nothing received yet) only procurement ($procurement) may cancel, and only with a reason.
+     * The purchase order stays as it was sent; goods that still arrive for a cancelled need are received without an allocation.
+     */
+    public function cancel(string $orgId, string $actor, string $itemId, ?string $reason, bool $canManage, bool $procurement = false): void
     {
         $this->pdo->beginTransaction();
         try {
             $it = $this->lock($orgId, $itemId);
-            if (!in_array($it['status'], ['requested', 'awaiting_approval'], true)) { throw new UserInputException(['needs.error_state']); }
-            if (!$canManage && $it['requested_by_membership_id'] !== $actor) { throw new UserInputException(['needs.error_not_yours']); }
+            $after = $it['status'] === 'ordered_pending_delivery';
+            if ($after) {
+                if (!$procurement) { throw new UserInputException(['needs.error_state']); }
+                if (self::note($reason) === null) { throw new UserInputException(['needs.error_reason']); }
+                $got = $this->pdo->prepare('SELECT COUNT(*) FROM delivery_allocations WHERE requisition_item_id = ?');
+                $got->execute([$itemId]);
+                if ((int)$got->fetchColumn() > 0) { throw new UserInputException(['needs.error_state']); }
+            } elseif (!in_array($it['status'], ['requested', 'awaiting_approval'], true)) { throw new UserInputException(['needs.error_state']); }
+            elseif (!$canManage && $it['requested_by_membership_id'] !== $actor) { throw new UserInputException(['needs.error_not_yours']); }
             $this->pdo->prepare("UPDATE requisition_items SET status = 'cancelled', hold_reason_code = NULL, hold_note = NULL, updated_at = NOW() WHERE id = ?")->execute([$itemId]);
-            $this->history($orgId, $itemId, $it['status'], 'cancelled', 'cancelled', self::note($reason), $actor);
+            $this->history($orgId, $itemId, $it['status'], 'cancelled', $after ? 'cancelled_after_order' : 'cancelled', self::note($reason), $actor);
             $this->releaseLock($orgId, $it['location_id'], $it['product_id']);
             $this->pdo->commit();
         } catch (\Throwable $e) { $this->pdo->rollBack(); throw $e; }

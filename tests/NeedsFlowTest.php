@@ -208,6 +208,23 @@ check('all-zero receipt without closing the rest is refused', (function () use (
     $ln = $r->lines('o1', $po['id'])[0];
     return err(fn() => $r->receive('o1', 'mB', $po['id'], 'l1', null, [$ln['id'] => '0'], [$ln['id'] => 'x'], false, ['l1'], $k())) === ['receiving.error_empty'];
 })());
+
+// R-14: cancelling after ordering, procurement only, with a reason, before anything is received
+$cx = $n->create('o1', 'mB', 'l2', [['product_id' => 'p2', 'quantity' => '2']], false, ['l2']);
+$cid = $cx['created'][0]['item_id'];
+$o->placeOrder('o1', 'mB', 's1', [$cid => '2']);
+check('after ordering: the requester / location manager cannot cancel', err(fn() => $n->cancel('o1', 'mB', $cid, 'x', true)) === ['needs.error_state']);
+check('after ordering: procurement needs a reason', err(fn() => $n->cancel('o1', 'mB', $cid, '  ', true, true)) === ['needs.error_reason'] && $one('SELECT status FROM requisition_items WHERE id=?', [$cid]) === 'ordered_pending_delivery');
+$n->cancel('o1', 'mB', $cid, 'dobavljač nema', false, true);
+check('procurement cancels with a reason: cancelled, history, demand lock released', $one('SELECT status FROM requisition_items WHERE id=?', [$cid]) === 'cancelled'
+    && $one("SELECT note FROM requisition_status_history WHERE requisition_item_id=? AND reason_code='cancelled_after_order'", [$cid]) === 'dobavljač nema'
+    && (int)$one("SELECT COUNT(*) FROM requisition_demand_locks WHERE location_id='l2' AND product_id='p2'") === 0);
+check('cancelled need cannot be cancelled again', err(fn() => $n->cancel('o1', 'mB', $cid, 'opet', false, true)) === ['needs.error_state']);
+$cy = $n->create('o1', 'mB', 'l2', [['product_id' => 'p2', 'quantity' => '2']], false, ['l2']);
+$cyid = $cy['created'][0]['item_id'];
+$poY = $o->placeOrder('o1', 'mB', 's1', [$cyid => '2']);
+$r->receive('o1', 'mB', $poY['id'], 'l1', null, [$r->lines('o1', $poY['id'])[0]['id'] => '1'], [$r->lines('o1', $poY['id'])[0]['id'] => 'pola'], false, ['l1'], $k());
+check('once something was received it can no longer be cancelled', err(fn() => $n->cancel('o1', 'mB', $cyid, 'kasno', false, true)) === ['needs.error_state']);
 check('catalogue untouched except the one explicit link (products unchanged: 5 rows)', (int)$one('SELECT COUNT(*) FROM products') === 5 && $one("SELECT name FROM products WHERE id='p1'") === 'Ariel prašak');
 
 echo $fail === 0 ? "ALL OK\n" : "$fail FAILED\n";

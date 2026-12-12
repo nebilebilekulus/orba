@@ -75,14 +75,14 @@ final class NeedController
         $scopeLoc = ($_GET['scope'] ?? '') === 'location' && Auth::can('requisition.view_location');
         $vis = self::scope($pdo, $u);
         $rows = $scopeLoc ? $n->list($org, LocationAccess::ids($pdo, $org, $u['membership_id']), null, 60, $vis) : $n->list($org, null, $u['membership_id'], 60, $vis);
-        View::render('needs/index', ['rows' => $rows, 'scopeLoc' => $scopeLoc, 'canLoc' => Auth::can('requisition.view_location'), 'me' => $u['membership_id'], 'canManage' => Auth::can('requisition.manage_location'),
+        View::render('needs/index', ['rows' => $rows, 'scopeLoc' => $scopeLoc, 'canLoc' => Auth::can('requisition.view_location'), 'me' => $u['membership_id'], 'canManage' => Auth::can('requisition.manage_location'), 'canOrder' => Auth::can('purchase_order.manage'),
             'done' => Session::flash('done'), 'warn' => Session::flash('warn'), 'error' => Session::flash('error'), 'active' => 'needs']);
     }
 
     public static function cancel(array $p): void
     {
         $u = self::guard('requisition.view_own', true);
-        try { (new Needs(Db::pdo()))->cancel($u['organization_id'], $u['membership_id'], (string)($p['id'] ?? ''), (string)($_POST['reason'] ?? ''), Auth::can('requisition.manage_location')); Session::flash('done', t('needs.cancelled')); }
+        try { (new Needs(Db::pdo()))->cancel($u['organization_id'], $u['membership_id'], (string)($p['id'] ?? ''), (string)($_POST['reason'] ?? ''), Auth::can('requisition.manage_location'), Auth::can('purchase_order.manage')); Session::flash('done', t('needs.cancelled')); }
         catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
         View::redirect('/needs' . (($_POST['scope'] ?? '') === 'location' ? '?scope=location' : ''));
     }

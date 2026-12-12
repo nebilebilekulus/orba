@@ -54,3 +54,6 @@ Otpremi izmenjene fajlove, zatim kao Super Admin → backup → *Primeni migraci
 
 ## Ažuriranje 14: potvrda za robu za prodaju, e-mailovi o odobravanju (bez migracije)
 Otpremi izmenjene fajlove. Roba označena „za dalju prodaju“ (obrazac proizvoda) dobija oznaku na *Prijemu robe* i traži štiklu potvrde. Kad je odobravanje uključeno, odobravalac dobija e-mail za svaku korpu koja čeka, a podnosilac za odluku; svako može da ih isključi u *Moj nalog*. E-mail ide kroz red, pa `tools/cron.php` mora da radi.
+
+## Ažuriranje 15: otkazivanje posle poručivanja, rokovi isporuke (bez migracije)
+Otpremi izmenjene fajlove. *Potrebe*: nabavka vidi poručenu potrebu i može da je otkaže uz razlog (samo dok ništa nije primljeno; porudžbina ostaje kakva je poslata). Nova stavka menija *Rokovi isporuke* (nabavka): medijane po dobavljaču za poslednjih 30 / 90 / 365 dana. „Kasni“ traži očekivani datum isporuke na porudžbini, a on se još ne unosi.

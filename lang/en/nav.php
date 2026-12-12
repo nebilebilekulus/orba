@@ -20,4 +20,5 @@ return [
     'nav.products' => 'Products',
     'nav.approvals' => 'Approvals',
     'nav.approval_settings' => 'Approving needs',
+    'nav.reports' => 'Lead times',
 ];

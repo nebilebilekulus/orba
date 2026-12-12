@@ -20,4 +20,5 @@ return [
     'nav.products' => 'Proizvodi',
     'nav.approvals' => 'Odobravanja',
     'nav.approval_settings' => 'Odobravanje potreba',
+    'nav.reports' => 'Rokovi isporuke',
 ];
