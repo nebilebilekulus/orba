@@ -63,3 +63,6 @@ Upload the changed files. *Suppliers* has a *New supplier* button (name, PIB, fu
 
 ## Update 17: connect groups (no migration)
 Upload the changed files. *Products → Connect groups* works like *Connect suppliers*: tick products (the default filter shows those without a group), choose a group, save. Products already in the group are skipped, every change is audited, and an empty choice removes the group. Hygienists see only products of their own group, so grouping decides what they see.
+
+## Update 18: password rules (no migration)
+Upload the changed files. *Settings → Password rules* sets the minimum length (default now 4, was a fixed 8) and the required kinds of characters. The table already exists in the database, so no migration is needed.

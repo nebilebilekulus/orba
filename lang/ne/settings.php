@@ -17,4 +17,13 @@ return [
     'settings.photo_off' => 'बन्द',
     'settings.photo_recommended' => 'सिफारिस',
     'settings.photo_required' => 'अनिवार्य',
+    'settings.pw_title' => 'पासवर्ड नियम',
+    'settings.pw_hint' => 'अर्को पासवर्ड परिवर्तनदेखि लागू हुन्छ; अहिलेका पासवर्ड यथावत रहन्छन्। प्रणालीले बनाएका अस्थायी पासवर्ड जाँच गरिँदैन।',
+    'settings.pw_weak' => 'छोटो पासवर्ड अनुमान गर्न सजिलो हुन्छ। एप इन्टरनेटबाट पहुँचयोग्य भए लामो न्यूनतम सोच्नुहोस्।',
+    'settings.pw_min_label' => 'न्यूनतम अक्षर ({min}–{max})',
+    'settings.pw_upper' => 'ठूलो अक्षर आवश्यक',
+    'settings.pw_lower' => 'सानो अक्षर आवश्यक',
+    'settings.pw_number' => 'अंक आवश्यक',
+    'settings.pw_symbol' => 'चिन्ह आवश्यक',
+    'settings.pw_error_min' => 'लम्बाइ ४ देखि ६४ अक्षरको बीचमा हुनुपर्छ।',
 ];
