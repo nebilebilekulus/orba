@@ -57,3 +57,6 @@ Otpremi izmenjene fajlove. Roba označena „za dalju prodaju“ (obrazac proizv
 
 ## Ažuriranje 15: otkazivanje posle poručivanja, rokovi isporuke (bez migracije)
 Otpremi izmenjene fajlove. *Potrebe*: nabavka vidi poručenu potrebu i može da je otkaže uz razlog (samo dok ništa nije primljeno; porudžbina ostaje kakva je poslata). Nova stavka menija *Rokovi isporuke* (nabavka): medijane po dobavljaču za poslednjih 30 / 90 / 365 dana. „Kasni“ traži očekivani datum isporuke na porudžbini, a on se još ne unosi.
+
+## Ažuriranje 16: dodavanje dobavljača (bez migracije)
+Otpremi izmenjene fajlove. *Dobavljači* imaju dugme *Novi dobavljač* (naziv, PIB, način isporuke, opciono telefon i e-mail). Isti naziv ili PIB ne može dvaput; proizvode novom dobavljaču pridružuješ u *Proizvodi → Poveži dobavljače*.

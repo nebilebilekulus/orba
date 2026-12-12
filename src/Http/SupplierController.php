@@ -24,6 +24,22 @@ final class SupplierController
         View::render('suppliers/index', ['rows' => $rows, 'confirmed' => count(SupplierAdmin::CONFIRMED), 'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'suppliers']);
     }
 
+    public static function create(): void
+    {
+        self::guard();
+        View::render('suppliers/new', ['s' => ['name' => '', 'pib' => '', 'fulfilment_mode' => 'delivery', 'phone' => '', 'email' => ''], 'errors' => [], 'active' => 'suppliers']);
+    }
+
+    public static function store(): void
+    {
+        $u = self::guard(true);
+        $in = ['name' => (string)($_POST['name'] ?? ''), 'pib' => (string)($_POST['pib'] ?? ''), 'fulfilment_mode' => (string)($_POST['mode'] ?? ''), 'phone' => (string)($_POST['phone'] ?? ''), 'email' => (string)($_POST['email'] ?? '')];
+        try { (new SupplierAdmin(Db::pdo()))->create($u['organization_id'], $u['membership_id'], $in['name'], $in['pib'], $in['fulfilment_mode'], $in['phone'], $in['email'], $_SERVER['REMOTE_ADDR'] ?? '', (string)($_SERVER['HTTP_USER_AGENT'] ?? '')); }
+        catch (UserInputException $e) { http_response_code(422); View::render('suppliers/new', ['s' => $in, 'errors' => $e->keys, 'active' => 'suppliers']); return; }
+        Session::flash('done', t('suppliers.created'));
+        View::redirect('/suppliers');
+    }
+
     public static function edit(array $p): void
     {
         $u = self::guard();

@@ -57,3 +57,6 @@ Upload the changed files. Goods marked "for resale" (product form) now show a ta
 
 ## Update 15: cancel after ordering, lead times (no migration)
 Upload the changed files. *Needs*: where procurement sees an ordered need it can cancel it with a reason (only while nothing has been received; the purchase order stays as sent). New menu item *Lead times* (procurement): medians per supplier for the last 30 / 90 / 365 days. "Late" needs the expected delivery date on the order, which is not entered yet.
+
+## Update 16: add supplier (no migration)
+Upload the changed files. *Suppliers* has a *New supplier* button (name, PIB, fulfilment mode, optional phone and e-mail). The same name or PIB cannot be entered twice; link products to the new supplier under *Products → Connect suppliers*.

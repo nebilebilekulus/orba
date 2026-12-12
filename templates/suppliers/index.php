@@ -1,4 +1,4 @@
-<div class="page-head"><div><div class="kicker"><?= e(t('nav.suppliers')) ?></div><h1><?= e(t('suppliers.title')) ?></h1></div></div>
+<div class="page-head"><div><div class="kicker"><?= e(t('nav.suppliers')) ?></div><h1><?= e(t('suppliers.title')) ?></h1></div><a class="btn" href="/suppliers/new"><?= e(t('suppliers.new')) ?></a></div>
 <?php if ($done): ?><p class="alert ok" role="status"><?= e($done) ?></p><?php endif; ?>
 <?php if ($error): ?><p class="alert bad" role="alert"><?= e($error) ?></p><?php endif; ?>
 <form class="card" method="post" action="/suppliers/apply-confirmed"><?= csrf_field() ?><p><?= e(t('suppliers.confirmed_hint', ['n' => $confirmed])) ?></p><button class="btn" type="submit"><?= e(t('suppliers.confirmed_btn')) ?></button></form>

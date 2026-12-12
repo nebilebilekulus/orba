@@ -27,4 +27,12 @@ return [
     'suppliers.error_not_found' => 'Dobavljač nije pronađen.',
     'suppliers.error_same' => 'Izaberite dva različita dobavljača.',
     'suppliers.error_merged' => 'Ovo spajanje nije moguće: dobavljač je već spojen ili je zadržani neaktivan.',
+    'suppliers.new' => 'Novi dobavljač',
+    'suppliers.create' => 'Dodaj dobavljača',
+    'suppliers.created' => 'Dobavljač je dodat. Proizvode mu pridružuješ na stranici „Proizvodi → Poveži dobavljače“.',
+    'suppliers.phone' => 'Telefon',
+    'suppliers.new_hint' => 'Dobavljač se nikad ne briše, samo se deaktivira. Isti naziv ili PIB se ne može uneti dvaput.',
+    'suppliers.error_name_taken' => 'Dobavljač sa tim nazivom već postoji.',
+    'suppliers.error_phone' => 'Telefon je predug (najviše 80 znakova).',
+    'suppliers.error_email' => 'Unesi ispravan e-mail.',
 ];
