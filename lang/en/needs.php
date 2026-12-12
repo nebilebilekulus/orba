@@ -35,4 +35,6 @@ return [
     'needs.error_not_found' => 'Need not found.',
     'needs.error_hold_reason' => 'Choose a reason for holding.',
     'needs.created_waiting' => 'Sent for approval: {n} (estimated {total}). It is ordered only once approved.',
+    'needs.error_reason' => 'Enter a reason to cancel after ordering.',
+    'needs.cancel_reason' => 'Reason',
 ];

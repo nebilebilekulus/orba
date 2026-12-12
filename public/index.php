@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 use Orba\Core\{Auth, Config, Csrf, Db, I18n, Session};
-use Orba\Http\{AccountController, ApprovalController, CatalogController, NeedController, NeedSettingsController, OrderController, ProductController, ReceivingController, RoleController, Router, SupplierController, UserController, View};
+use Orba\Http\{AccountController, ApprovalController, CatalogController, NeedController, NeedSettingsController, OrderController, ProductController, ReceivingController, ReportController, RoleController, Router, SupplierController, UserController, View};
 use Orba\Infra\{MailProbe, Migrator, ProcuraCompare, ProcuraImporter};
 
 $root = dirname(__DIR__);
@@ -101,6 +101,7 @@ $r->post('/settings/needs', static fn() => NeedSettingsController::save());
 $r->post('/settings/receiving', static fn() => NeedSettingsController::saveReceiving());
 $r->get('/settings/approvals', static fn() => ApprovalController::settings());
 $r->post('/settings/approvals', static fn() => ApprovalController::saveSettings());
+$r->get('/reports', static fn() => ReportController::index());
 $r->get('/approvals', static fn() => ApprovalController::index());
 $r->post('/approvals/{id}', static fn(array $p) => ApprovalController::decide($p));
 $r->get('/suppliers', static fn() => SupplierController::index());

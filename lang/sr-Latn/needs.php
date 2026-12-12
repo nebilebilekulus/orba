@@ -35,4 +35,6 @@ return [
     'needs.error_not_found' => 'Potreba nije pronađena.',
     'needs.error_hold_reason' => 'Izaberite razlog zadržavanja.',
     'needs.created_waiting' => 'Poslato na odobrenje: {n} (procenjeno {total}). Poručuje se tek kad se odobri.',
+    'needs.error_reason' => 'Za otkazivanje posle poručivanja unesi razlog.',
+    'needs.cancel_reason' => 'Razlog',
 ];

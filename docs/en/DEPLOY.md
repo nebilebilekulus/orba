@@ -54,3 +54,6 @@ Upload the changed files, then as Super Admin → backup → *Apply migrations* 
 
 ## Update 14: resale confirmation, approval e-mails (no migration)
 Upload the changed files. Goods marked "for resale" (product form) now show a tag at *Receiving* and need the confirmation tick. When approval is on, the approver gets an e-mail for each waiting basket and the requester one for the decision; each user can switch these off in *My account*. E-mail leaves through the queue, so `tools/cron.php` must be running.
+
+## Update 15: cancel after ordering, lead times (no migration)
+Upload the changed files. *Needs*: where procurement sees an ordered need it can cancel it with a reason (only while nothing has been received; the purchase order stays as sent). New menu item *Lead times* (procurement): medians per supplier for the last 30 / 90 / 365 days. "Late" needs the expected delivery date on the order, which is not entered yet.
