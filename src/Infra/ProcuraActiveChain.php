@@ -151,7 +151,7 @@ final class ProcuraActiveChain
     {
         $tmp = '_ac_sel_' . $table;
         $this->pdo->exec("DROP TEMPORARY TABLE IF EXISTS `$tmp`");
-        $this->pdo->exec("CREATE TEMPORARY TABLE `$tmp` (id CHAR(36) NOT NULL PRIMARY KEY)");
+        $this->pdo->exec("CREATE TEMPORARY TABLE `$tmp` (id CHAR(36) NOT NULL PRIMARY KEY) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         $this->temps[] = $tmp;
         return $tmp;
     }
