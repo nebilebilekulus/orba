@@ -1,7 +1,7 @@
 <?php
 return [
     'import.title' => 'Import data from PROCURA',
-    'import.intro' => 'Upload the dump (.sql) to storage/import with cPanel File Manager. The import only runs into an empty ORBA database, in one transaction, and rolls back on any mismatch.',
+    'import.intro' => 'Upload a fresh dump (.sql) to storage/import with cPanel File Manager. Only the whole chain of active needs is taken from it (needs, orders, receipts, status history). Products, suppliers, links and people stay as they are in ORBA. A rehearsal that writes nothing runs first.',
     'import.no_files' => 'No .sql files in storage/import.',
     'import.file' => 'Dump file',
     'import.dry_run' => 'Preview (writes nothing)',

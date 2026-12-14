@@ -1,7 +1,7 @@
 <?php
 return [
     'import.title' => 'Uvoz podataka iz PROCURE',
-    'import.intro' => 'Otpremite dump (.sql) u storage/import preko cPanel File Manager-a. Uvoz radi samo u praznu ORBA bazu, u jednoj transakciji, i poništava se pri svakom neslaganju.',
+    'import.intro' => 'Otpremite svež dump (.sql) u storage/import preko cPanel File Manager-a. Iz njega se uzima samo ceo lanac aktivnih trebovanja (trebovanja, porudžbine, prijemi, istorija statusa). Proizvodi, dobavljači, veze i ljudi ostaju kakvi su u ORBI. Prvo se radi probni prolaz koji ništa ne upisuje.',
     'import.no_files' => 'Nema .sql fajlova u storage/import.',
     'import.file' => 'Dump fajl',
     'import.dry_run' => 'Probni pregled (ništa se ne upisuje)',
