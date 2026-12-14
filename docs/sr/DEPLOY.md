@@ -72,3 +72,6 @@ Otpremi izmenjene fajlove, zatim kao Super Admin → backup → *Primeni migraci
 
 ## Ažuriranje 20: lista za kupovinu (bez migracije)
 Otpremi izmenjene fajlove. Nova stavka menija *Lista za kupovinu* (za uloge sa `purchase_order.manage`): štampa, deljenje sa telefona ili kopiranje. Čekiranje stavke ne evidentira prijem; to ostaje na *Prijem robe*.
+
+## Ažuriranje 21: uvoz lanca aktivnih trebovanja i brisanje probnih trebovanja (bez migracije)
+Otpremi izmenjene fajlove. *Sistem → Uvoz iz PROCURE* sada radi probni prolaz i uvoz samo lanca aktivnih trebovanja (ništa drugo se ne uvozi). Novo: *Brisanje probnih trebovanja u ORBI* (nepovratno, traži backup i reč OBRISI; isključuje se samo čim se izvrši uvoz). Redosled na dan prelaska: backup ORBA baze, brisanje probnih trebovanja, dump PROCURE u `storage/import`, probni prolaz, uvoz.

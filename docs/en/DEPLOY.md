@@ -72,3 +72,6 @@ Upload the changed files, then as Super Admin → backup → *Apply migrations* 
 
 ## Update 20: shopping list (no migration)
 Upload the changed files. New menu item *Shopping list* (for roles with `purchase_order.manage`): print it, share it from the phone or copy it. Ticking an item does not record receipt; that stays on *Receiving*.
+
+## Update 21: import of the active-needs chain and deleting test needs (no migration)
+Upload the changed files. *System → Import from PROCURA* now runs a rehearsal and imports only the chain of active needs (nothing else is imported). New: *Delete test needs in ORBA* (irreversible, asks for a backup and the word OBRISI; it switches itself off as soon as the import has run). Order on cut-over day: ORBA database backup, delete test needs, PROCURA dump into `storage/import`, rehearsal, import.
