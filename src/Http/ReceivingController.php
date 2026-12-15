@@ -22,6 +22,24 @@ final class ReceivingController
     /** A photo bigger than post_max_size arrives as an empty request; tell the user instead of showing a CSRF error. */
     private static function tooBig(): bool { return empty($_POST) && empty($_FILES) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0; }
 
+    /** Values of a rejected submit, kept in the session for one page view so the user does not retype them (a file input cannot be refilled). */
+    private static function takeOld(): ?array
+    {
+        $j = Session::flash('receiving_old');
+        $a = $j === null ? null : json_decode($j, true);
+        return is_array($a) ? $a : null;
+    }
+
+    private static function keepOld(string $orderId): void
+    {
+        $flat = static fn($v): array => array_map(static fn($x) => is_scalar($x) ? mb_substr((string)$x, 0, 500) : '', is_array($v) ? array_filter($v, 'is_scalar') : []);
+        Session::flash('receiving_old', json_encode([
+            'order' => $orderId, 'location_id' => (string)($_POST['location_id'] ?? ''), 'delivery_number' => mb_substr((string)($_POST['delivery_number'] ?? ''), 0, 60),
+            'qty' => $flat($_POST['qty'] ?? []), 'note' => $flat($_POST['note'] ?? []),
+            'close_remainder' => !empty($_POST['close_remainder']), 'resale_ok' => !empty($_POST['resale_ok']),
+        ], JSON_UNESCAPED_UNICODE));
+    }
+
     public static function index(): void
     {
         $u = self::guard();
@@ -33,7 +51,7 @@ final class ReceivingController
         foreach ($locs as $l) { $policies[$l['id']] = $ph->policy($u['organization_id'], $l['id']); }
         View::render('receiving/index', ['orders' => (new Receiving($pdo))->openOrders($u['organization_id'], $scope), 'locations' => $locs, 'policies' => $policies,
             'recent' => $ph->recent($u['organization_id'], $scope), 'canPhoto' => Auth::can('delivery.receive'),
-            'idem' => bin2hex(random_bytes(12)), 'done' => Session::flash('done'), 'warn' => Session::flash('warn'), 'error' => Session::flash('error'), 'active' => 'receiving']);
+            'idem' => bin2hex(random_bytes(12)), 'oldInput' => self::takeOld(), 'done' => Session::flash('done'), 'warn' => Session::flash('warn'), 'error' => Session::flash('error'), 'active' => 'receiving']);
     }
 
     public static function receive(array $p): void
@@ -57,7 +75,11 @@ final class ReceivingController
             if ($r['duplicate']) { $ph->discard($stored, $org); }
             Session::flash('done', t($r['closed'] ? 'receiving.done_closed' : 'receiving.done_partial'));
             if ($policy === 'recommended' && $stored === [] && !$r['duplicate']) { Session::flash('warn', t('receiving.warn_no_photo')); }
-        } catch (UserInputException $e) { $ph->discard($stored, $org); Session::flash('error', t_err($e->keys[0])); }
+        } catch (UserInputException $e) {
+            $ph->discard($stored, $org); Session::flash('error', t_err($e->keys[0]));
+            self::keepOld((string)($p['id'] ?? ''));
+            View::redirect('/receiving#o-' . rawurlencode((string)($p['id'] ?? ''))); // back to the same shipment, entries kept
+        }
         catch (\Throwable $e) { $ph->discard($stored, $org); throw $e; }
         View::redirect('/receiving');
     }

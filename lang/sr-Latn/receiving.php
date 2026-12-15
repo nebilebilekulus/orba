@@ -18,7 +18,7 @@ return [
     'receiving.error_not_found' => 'Pošiljka nije pronađena.',
     'receiving.error_state' => 'Pošiljka je već primljena.',
     'receiving.error_quantity' => 'Unesite ispravnu količinu.',
-    'receiving.error_note' => 'Kod odstupanja upišite napomenu.',
+    'receiving.error_note' => 'Kod odstupanja upišite razlog u polje Napomena pored proizvoda. Uneto je sačuvano.',
     'receiving.error_empty' => 'Ništa nije upisano kao primljeno. Ako ostatak neće stići, označite zatvaranje.',
     'receiving.photo' => 'Fotografija otpremnice',
     'receiving.add_photo' => 'Dodaj fotografiju',
@@ -37,4 +37,6 @@ return [
     'receiving.resale_tag' => 'za prodaju',
     'receiving.resale_confirm' => 'Potvrđujem da je roba za dalju prodaju pregledana (količina, stanje, rok).',
     'receiving.error_resale' => 'Roba za dalju prodaju traži potvrdu: označi da je pregledana.',
+    'receiving.photo_again' => 'Fotografiju izaberi ponovo, browser je ne pamti.',
+    'receiving.note_placeholder' => 'Razlog odstupanja',
 ];

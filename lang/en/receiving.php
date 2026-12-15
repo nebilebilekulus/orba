@@ -18,7 +18,7 @@ return [
     'receiving.error_not_found' => 'Shipment not found.',
     'receiving.error_state' => 'The shipment has already been received.',
     'receiving.error_quantity' => 'Enter a valid quantity.',
-    'receiving.error_note' => 'Enter a note for deviations.',
+    'receiving.error_note' => 'For a difference, enter the reason in the Note field next to the product. What you entered is kept.',
     'receiving.error_empty' => 'Nothing was entered as received. If the rest will not arrive, tick close.',
     'receiving.photo' => 'Delivery-note photo',
     'receiving.add_photo' => 'Add photo',
@@ -37,4 +37,6 @@ return [
     'receiving.resale_tag' => 'for resale',
     'receiving.resale_confirm' => 'I confirm the goods for resale were checked (quantity, condition, expiry).',
     'receiving.error_resale' => 'Goods for resale need a confirmation: tick that they were checked.',
+    'receiving.photo_again' => 'Choose the photo again, the browser does not keep it.',
+    'receiving.note_placeholder' => 'Reason for the difference',
 ];

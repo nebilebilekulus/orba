@@ -109,4 +109,5 @@ return [
     'products.stock_std' => 'Standard order quantity',
     'products.stock_hint' => 'A guide for procurement, not warehouse stock. Minimum stock is what should always be at hand; the standard quantity is suggested when a need is entered. Empty = no rule.',
     'products.error_stock_rule' => 'Enter a positive number (at most two decimals) or leave it empty.',
+    'products.ext_link' => 'External link',
 ];

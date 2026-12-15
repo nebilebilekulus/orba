@@ -15,7 +15,9 @@ $units = $opt['units']; $cats = $opt['categories'];
 <?php foreach ($units as $u): ?><option value="<?= e($u['id']) ?>"<?= $u['id'] === ($p['base_unit_id'] ?? '') ? ' selected' : '' ?>><?= e($u['name'] . ' (' . $u['symbol'] . ')') ?></option><?php endforeach; ?></select>
 <label for="sku"><?= e(t('products.sku')) ?></label><input id="sku" name="sku" type="text" maxlength="80" value="<?= e((string)$p['sku']) ?>">
 <label for="barcode"><?= e(t('products.barcode')) ?></label><input id="barcode" name="barcode" type="text" maxlength="80" value="<?= e((string)$p['barcode']) ?>">
-<label for="url"><?= e(t('products.url')) ?></label><input id="url" name="external_url" type="url" maxlength="2048" value="<?= e((string)$p['external_url']) ?>">
+<label for="url"><?= e(t('products.url')) ?></label><?php $ext = ext_link($p['external_url']); if ($ext !== ''): ?>
+<div class="extrow"><?= $ext ?> <details class="inline"><summary class="btn secondary"><?= e(t('products.edit')) ?></summary><input id="url" name="external_url" type="url" maxlength="2048" value="<?= e((string)$p['external_url']) ?>"></details></div>
+<?php else: ?><input id="url" name="external_url" type="url" maxlength="2048" value="<?= e((string)$p['external_url']) ?>"><?php endif; ?>
 <label for="desc"><?= e(t('products.description')) ?></label><textarea id="desc" name="description" rows="3" maxlength="2000"><?= e((string)$p['description']) ?></textarea>
 <label class="check"><input type="checkbox" name="is_active" value="1"<?= (int)$p['is_active'] === 1 ? ' checked' : '' ?>> <?= e(t('products.active')) ?></label>
 <p class="muted"><?= e(t('products.active_hint')) ?></p>
