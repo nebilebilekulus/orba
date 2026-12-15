@@ -27,14 +27,14 @@ final class SupplierController
     public static function create(): void
     {
         self::guard();
-        View::render('suppliers/new', ['s' => ['name' => '', 'pib' => '', 'fulfilment_mode' => 'delivery', 'phone' => '', 'email' => ''], 'errors' => [], 'active' => 'suppliers']);
+        View::render('suppliers/new', ['s' => ['name' => '', 'pib' => '', 'fulfilment_mode' => 'delivery', 'phone' => '', 'email' => ''] + SupplierAdmin::extraFromPost([]), 'errors' => [], 'active' => 'suppliers']);
     }
 
     public static function store(): void
     {
         $u = self::guard(true);
-        $in = ['name' => (string)($_POST['name'] ?? ''), 'pib' => (string)($_POST['pib'] ?? ''), 'fulfilment_mode' => (string)($_POST['mode'] ?? ''), 'phone' => (string)($_POST['phone'] ?? ''), 'email' => (string)($_POST['email'] ?? '')];
-        try { (new SupplierAdmin(Db::pdo()))->create($u['organization_id'], $u['membership_id'], $in['name'], $in['pib'], $in['fulfilment_mode'], $in['phone'], $in['email'], $_SERVER['REMOTE_ADDR'] ?? '', (string)($_SERVER['HTTP_USER_AGENT'] ?? '')); }
+        $in = ['name' => (string)($_POST['name'] ?? ''), 'pib' => (string)($_POST['pib'] ?? ''), 'fulfilment_mode' => (string)($_POST['mode'] ?? ''), 'phone' => (string)($_POST['phone'] ?? ''), 'email' => (string)($_POST['email'] ?? '')] + SupplierAdmin::extraFromPost($_POST);
+        try { (new SupplierAdmin(Db::pdo()))->create($u['organization_id'], $u['membership_id'], $in['name'], $in['pib'], $in['fulfilment_mode'], $in['phone'], $in['email'], $_SERVER['REMOTE_ADDR'] ?? '', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''), SupplierAdmin::extraFromPost($_POST)); }
         catch (UserInputException $e) { http_response_code(422); View::render('suppliers/new', ['s' => $in, 'errors' => $e->keys, 'active' => 'suppliers']); return; }
         Session::flash('done', t('suppliers.created'));
         View::redirect('/suppliers');
@@ -54,8 +54,10 @@ final class SupplierController
         $a = new SupplierAdmin(Db::pdo()); $id = (string)($p['id'] ?? '');
         $s = $a->find($u['organization_id'], $id);
         if (!$s) { http_response_code(404); exit('Not found'); }
-        try { $a->update($u['organization_id'], $id, (string)($_POST['name'] ?? ''), (string)($_POST['pib'] ?? ''), (string)($_POST['mode'] ?? ''), !empty($_POST['active'])); }
-        catch (UserInputException $e) { http_response_code(422); View::render('suppliers/form', ['s' => array_merge($s, ['name' => $_POST['name'] ?? '', 'pib' => $_POST['pib'] ?? '', 'fulfilment_mode' => $_POST['mode'] ?? '', 'is_active' => !empty($_POST['active'])]), 'errors' => $e->keys, 'active' => 'suppliers']); return; }
+        try { $a->update($u['organization_id'], $id, (string)($_POST['name'] ?? ''), (string)($_POST['pib'] ?? ''), (string)($_POST['mode'] ?? ''), !empty($_POST['active']),
+            SupplierAdmin::extraFromPost($_POST), (string)($_POST['phone'] ?? ''), (string)($_POST['email'] ?? '')); }
+        catch (UserInputException $e) { http_response_code(422); View::render('suppliers/form', ['s' => array_merge($s, ['name' => $_POST['name'] ?? '', 'pib' => $_POST['pib'] ?? '', 'fulfilment_mode' => $_POST['mode'] ?? '', 'is_active' => !empty($_POST['active']),
+            'phone' => (string)($_POST['phone'] ?? ''), 'email' => (string)($_POST['email'] ?? '')], SupplierAdmin::extraFromPost($_POST)), 'errors' => $e->keys, 'active' => 'suppliers']); return; }
         Session::flash('done', t('suppliers.saved'));
         View::redirect('/suppliers');
     }

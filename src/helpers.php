@@ -7,6 +7,20 @@ use Orba\Core\I18n;
 function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function t(string $key, array $params = []): string { return I18n::t($key, $params); }
 function csrf_field(): string { return '<input type="hidden" name="_csrf" value="' . e(Csrf::token()) . '">'; }
+/**
+ * Link to an external page, shown as its host name ("metro.rs ↗"). Only http(s) addresses become links; anything else returns ''.
+ * rel noopener+noreferrer: the opened page gets no handle on this window and does not learn where the visitor came from.
+ */
+function ext_link(?string $url, string $label = ''): string
+{
+    $url = trim((string)$url);
+    if ($url === '' || !preg_match('#^https?://#i', $url)) { return ''; }
+    $host = parse_url($url, PHP_URL_HOST);
+    if (!is_string($host) || $host === '') { return ''; }
+    $host = preg_replace('/^www\./i', '', $host);
+    return '<a class="ext" href="' . e($url) . '" target="_blank" rel="noopener noreferrer">' . e($label !== '' ? $label : $host) . ' ↗</a>';
+}
+
 /** Translate an error key that may carry one parameter, e.g. "account.pw_min:8". */
 function t_err(string $key): string
 {

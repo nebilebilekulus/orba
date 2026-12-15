@@ -109,4 +109,5 @@ return [
     'products.stock_std' => 'Standardna količina za poručivanje',
     'products.stock_hint' => 'Orijentir za nabavku, ne stanje magacina. Minimalna zaliha je ono što uvek treba da je na raspolaganju; standardna količina se predlaže pri unosu trebovanja. Prazno = bez pravila.',
     'products.error_stock_rule' => 'Unesi pozitivan broj (najviše dve decimale) ili ostavi prazno.',
+    'products.ext_link' => 'Spoljni link',
 ];

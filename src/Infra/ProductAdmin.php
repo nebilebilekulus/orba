@@ -41,7 +41,7 @@ final class ProductAdmin
         $st->execute($args);
         $total = (int)$st->fetchColumn();
         $age = (new PriceAge($this->pdo))->caseSql($orgId, 'pa.price_entered_at');
-        $st = $this->pdo->prepare("SELECT p.id, p.name, p.sku, p.is_active, p.image_path, c.name AS category, u.symbol AS unit, pa.indicative_price AS price, pa.price_entered_at, $age AS price_age,
+        $st = $this->pdo->prepare("SELECT p.id, p.name, p.sku, p.is_active, p.image_path, p.external_url, c.name AS category, u.symbol AS unit, pa.indicative_price AS price, pa.price_entered_at, $age AS price_age,
                 (SELECT s.name FROM product_suppliers ps JOIN suppliers s ON s.id = ps.supplier_id WHERE ps.product_id = p.id AND ps.is_active = 1 ORDER BY ps.is_preferred DESC, s.name LIMIT 1) AS supplier,
                 (SELECT COUNT(*) FROM product_suppliers ps WHERE ps.product_id = p.id AND ps.is_active = 1) AS suppliers
               FROM products p JOIN units_of_measure u ON u.id = p.base_unit_id LEFT JOIN product_categories c ON c.id = p.category_id AND c.organization_id = p.organization_id
