@@ -1,6 +1,7 @@
 <?php
 return [
     'nav.dashboard' => 'Kontrolna tabla',
+    'nav.expiry' => 'Rokovi',
     'nav.users' => 'Korisnici',
     'nav.system' => 'Sistem',
     'nav.mail' => 'Probni e-mail',

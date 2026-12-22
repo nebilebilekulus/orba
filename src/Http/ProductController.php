@@ -156,6 +156,15 @@ final class ProductController
         View::redirect('/products/' . $id);
     }
 
+    /** POST /products/{id}/expiry: shelf-life flag and warning days (catalogue managers). */
+    public static function expiry(array $p): void
+    {
+        $u = self::guard(true); [$ip, $ua] = self::ctx(); $id = (string)($p['id'] ?? '');
+        try { self::admin()->setExpiry($u['organization_id'], $u['membership_id'], $id, ($_POST['has_expiry'] ?? '') === '1', (string)($_POST['expiry_warn_days'] ?? ''), $ip, $ua); Session::flash('done', t('products.saved')); }
+        catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/products/' . $id);
+    }
+
     /** POST /products/{id}/stock-rules: minimum stock and standard quantity. */
     public static function stockRules(array $p): void
     {

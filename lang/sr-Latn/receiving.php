@@ -38,5 +38,9 @@ return [
     'receiving.resale_confirm' => 'Potvrđujem da je roba za dalju prodaju pregledana (količina, stanje, rok).',
     'receiving.error_resale' => 'Roba za dalju prodaju traži potvrdu: označi da je pregledana.',
     'receiving.photo_again' => 'Fotografiju izaberi ponovo, browser je ne pamti.',
+    'receiving.expiry_label' => 'Rok trajanja',
+    'receiving.expiry_qty' => 'količina',
+    'receiving.expiry_more' => '+ još jedan rok',
+    'receiving.expiry_hint' => 'Ako stigne više rokova, upiši količinu uz svaki. Bez roka stavka ostaje na spisku Rokovi kao „rok nije upisan“.',
     'receiving.note_placeholder' => 'Razlog odstupanja',
 ];

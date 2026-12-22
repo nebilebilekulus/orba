@@ -61,10 +61,11 @@ final class ProductAdmin
         $a = $this->pdo->prepare('SELECT alias FROM product_search_aliases WHERE product_id = ? AND organization_id = ? ORDER BY alias');
         $a->execute([$id, $orgId]);
         $p['aliases'] = $a->fetchAll(PDO::FETCH_COLUMN);
-        $at = $this->pdo->prepare("SELECT indicative_price, for_resale, minimum_stock, standard_quantity, price_entered_at, " . (new PriceAge($this->pdo))->caseSql($orgId, 'price_entered_at') . " AS price_age FROM product_attributes WHERE organization_id = ? AND product_id = ?");
+        $at = $this->pdo->prepare("SELECT indicative_price, for_resale, minimum_stock, standard_quantity, has_expiry, expiry_warn_days, price_entered_at, " . (new PriceAge($this->pdo))->caseSql($orgId, 'price_entered_at') . " AS price_age FROM product_attributes WHERE organization_id = ? AND product_id = ?");
         $at->execute([$orgId, $id]);
-        $a2 = $at->fetch(PDO::FETCH_ASSOC) ?: ['indicative_price' => null, 'for_resale' => 0, 'minimum_stock' => null, 'standard_quantity' => null, 'price_entered_at' => null, 'price_age' => 'none'];
+        $a2 = $at->fetch(PDO::FETCH_ASSOC) ?: ['indicative_price' => null, 'for_resale' => 0, 'minimum_stock' => null, 'standard_quantity' => null, 'has_expiry' => 0, 'expiry_warn_days' => null, 'price_entered_at' => null, 'price_age' => 'none'];
         $p['indicative_price'] = $a2['indicative_price']; $p['for_resale'] = (int)$a2['for_resale'];
+        $p['has_expiry'] = (int)$a2['has_expiry']; $p['expiry_warn_days'] = $a2['expiry_warn_days'];
         $p['minimum_stock'] = $a2['minimum_stock']; $p['standard_quantity'] = $a2['standard_quantity']; $p['price_entered_at'] = $a2['price_entered_at']; $p['price_age'] = $a2['price_age'];
         $l = $this->pdo->prepare('SELECT ps.id, ps.supplier_id, s.name AS supplier, ps.order_unit_id, ps.units_per_order_unit, ps.supplier_sku, ps.supplier_product_name, ps.is_preferred, ps.is_active
                                     FROM product_suppliers ps JOIN suppliers s ON s.id = ps.supplier_id WHERE ps.product_id = ? AND ps.organization_id = ? ORDER BY ps.is_active DESC, ps.is_preferred DESC, s.name');
@@ -246,6 +247,31 @@ final class ProductAdmin
             if ($cur !== $new) {
                 $this->pdo->prepare('UPDATE product_attributes SET minimum_stock = ?, standard_quantity = ?, updated_by_membership_id = ?, updated_at = NOW() WHERE organization_id = ? AND product_id = ?')->execute([$min, $std, $actor, $orgId, $productId]);
                 $this->audit($orgId, $actor, 'product.stock_rules', $productId, $cur, $new, $ip, $ua);
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
+    }
+
+    /**
+     * Shelf-life flag and the warning window (days before expiry; empty = default). When the flag is on, receiving asks for an expiry date.
+     * @throws UserInputException
+     */
+    public function setExpiry(string $orgId, ?string $actor, string $productId, bool $hasExpiry, ?string $warnDays, string $ip = '', string $ua = ''): void
+    {
+        $w = trim((string)$warnDays);
+        if ($w !== '' && (!preg_match('/^\d{1,3}$/', $w) || (int)$w < 1 || (int)$w > 365)) { throw new UserInputException(['products.error_expiry_days']); }
+        $new = ['has_expiry' => $hasExpiry ? 1 : 0, 'expiry_warn_days' => $w === '' ? null : (int)$w];
+        $this->pdo->beginTransaction();
+        try {
+            $this->lockProduct($orgId, $productId);
+            $this->ensureAttributes($orgId, $actor, $productId);
+            $st = $this->pdo->prepare('SELECT has_expiry, expiry_warn_days FROM product_attributes WHERE organization_id = ? AND product_id = ? FOR UPDATE');
+            $st->execute([$orgId, $productId]);
+            $c = $st->fetch(PDO::FETCH_ASSOC);
+            $cur = ['has_expiry' => (int)$c['has_expiry'], 'expiry_warn_days' => $c['expiry_warn_days'] === null ? null : (int)$c['expiry_warn_days']];
+            if ($cur !== $new) {
+                $this->pdo->prepare('UPDATE product_attributes SET has_expiry = ?, expiry_warn_days = ?, updated_by_membership_id = ?, updated_at = NOW() WHERE organization_id = ? AND product_id = ?')->execute([$new['has_expiry'], $new['expiry_warn_days'], $actor, $orgId, $productId]);
+                $this->audit($orgId, $actor, 'product.expiry', $productId, $cur, $new, $ip, $ua);
             }
             $this->pdo->commit();
         } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }

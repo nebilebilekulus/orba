@@ -19,7 +19,7 @@ PHP 8.5 (no framework, no Composer), MariaDB, cPanel hosting without SSH (deploy
 ## Documentation
 
 English in `docs/en`, Serbian in `docs/sr` (same file names; `php tools/check-docs.php` checks parity):
-ARCHITECTURE, DATA-MODEL, REQUISITIONS (rules R-01…R-19), PRODUCTS, ROLES, USERS, I18N, MIGRATION-PLAN, DEPLOY (first install and numbered updates), `adr/`.
+ARCHITECTURE, DATA-MODEL, REQUISITIONS (rules R-01…R-19), PRODUCTS, ROLES, USERS, I18N, SHELF-LIFE, MIGRATION-PLAN, ARCHITECTURE-REVIEW, DEPLOY (first install and numbered updates), `adr/`.
 Also [docs/DECISIONS.md](docs/DECISIONS.md) (business decisions carried over from earlier conversations) and [docs/CREDITS.md](docs/CREDITS.md).
 
 ## Checks before a commit

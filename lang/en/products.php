@@ -109,5 +109,10 @@ return [
     'products.stock_std' => 'Standard order quantity',
     'products.stock_hint' => 'A guide for procurement, not warehouse stock. Minimum stock is what should always be at hand; the standard quantity is suggested when a need is entered. Empty = no rule.',
     'products.error_stock_rule' => 'Enter a positive number (at most two decimals) or leave it empty.',
+    'products.expiry_title' => 'Shelf life',
+    'products.expiry_hint' => 'For products with a shelf life the expiry date is entered at receiving, and the Shelf life page shows what is about to expire. Receiving is not blocked when the date is missing.',
+    'products.has_expiry' => 'Has a shelf life',
+    'products.expiry_days' => 'Warn this many days before expiry (empty = 3)',
+    'products.error_expiry_days' => 'Days must be a whole number from 1 to 365, or empty.',
     'products.ext_link' => 'External link',
 ];

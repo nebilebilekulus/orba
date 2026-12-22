@@ -4,12 +4,15 @@ $can = static fn(string $p): bool => \Orba\Core\Auth::can($p);
 $sa = \Orba\Core\Auth::isSuperAdmin();
 $pdo = \Orba\Core\Db::pdo(); $org = $u['organization_id'] ?? ''; $mid = $u['membership_id'] ?? '';
 // badge counters are best effort: a menu must never break a page
-$ordersN = 0; $apprN = 0; $apprOn = false;
+$ordersN = 0; $apprN = 0; $apprOn = false; $expN = 0; $expOn = false;
 try {
     if ($can('purchase_order.manage')) { $ordersN = (new \Orba\Infra\Ordering($pdo))->count($org, $sa ? null : \Orba\Infra\LocationAccess::ids($pdo, $org, $mid)); }
     $ap = new \Orba\Infra\Approvals($pdo);
     $apprOn = ($ap->rule($org)['is_enabled'] ?? false) && $ap->canApprove($org, $mid, $sa);
     if ($apprOn) { $apprN = $ap->pendingCount($org); }
+    $scopeIds = $sa ? null : \Orba\Infra\LocationAccess::ids($pdo, $org, $mid);
+    $expOn = $u !== null && ($sa || $scopeIds !== []);
+    if ($expOn) { $expN = (new \Orba\Infra\Expiry($pdo))->attentionCount($org, $scopeIds); }
 } catch (\Throwable $e) { /* no badges */ }
 $link = static function (string $href, string $key, string $id, int $badge = 0) use ($active): string {
     return '<li><a href="' . $href . '"' . ($active === $id ? ' aria-current="page"' : '') . '>' . e(t($key)) . ($badge > 0 ? ' <span class="badge">' . $badge . '</span>' : '') . '</a></li>';
@@ -20,6 +23,7 @@ if ($can('requisition.create') || $can('requisition.view_own')) { $work .= $link
 if ($apprOn) { $work .= $link('/approvals', 'nav.approvals', 'approvals', $apprN); }
 if ($can('purchase_order.manage')) { $work .= $link('/orders', 'nav.orders', 'orders', $ordersN) . $link('/shopping', 'nav.shopping', 'shopping'); }
 if ($can('delivery.receive')) { $work .= $link('/receiving', 'nav.receiving', 'receiving'); }
+if ($expOn) { $work .= $link('/expiry', 'nav.expiry', 'expiry', $expN); }
 if ($can('purchase_order.manage')) { $work .= $link('/reports', 'nav.reports', 'reports'); }
 $groups['nav.group_work'] = $work;
 $cat = '';
@@ -34,7 +38,7 @@ if ($can('roles.manage')) { $adm .= $link('/roles', 'nav.roles', 'roles'); }
 $groups['nav.group_admin'] = $adm;
 if ($sa) { $groups['nav.group_system'] = $link('/system/migrations', 'nav.system', 'system') . $link('/system/mail', 'nav.mail', 'mail'); }
 $here = $active !== '' && ($l = t('nav.' . $active)) !== 'nav.' . $active ? $l : '';
-$alert = $ordersN + $apprN;
+$alert = $ordersN + $apprN + $expN;
 ?>
 <!doctype html>
 <html lang="<?= e(\Orba\Core\I18n::locale()) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1d2433">

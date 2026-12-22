@@ -27,6 +27,7 @@ ORBA numeracija počinje od 0001 (osnova). `schema_migrations` vodi Migrator, pa
 | 0010 | `product_attributes` (okvirna cena, oznaka „za dalju prodaju“ po proizvodu; `products` ostaje netaknuta) i `approval_rules` (jedno pravilo po organizaciji: prekidač, opcioni prag, odobravalac osoba ili uloga) — **implementirano, testirano na probnoj bazi, nije primenjeno u produkciji**.
 | 0011 | `product_attributes` dobija `minimum_stock`, `standard_quantity`, `price_entered_at`; nove `product_price_history` (samo dodavanje), `price_age_settings`; `requisition_items.stock_level` (`low` / `out`); dozvola `pricing.manage` data ulogama koje već upravljaju porudžbinama ili organizacijom. |
 | 0012 | `suppliers` dobija neobavezna polja za naručivanje: `order_days` (dani, ISO 1–7), `order_cutoff` (najkasniji sat), `lead_days_min` / `lead_days_max`, `min_order_value`, `order_channel`; samo dodavanje kolona — **implementirano, testirano na probnoj bazi, nije primenjeno u produkciji**
+| 0013 | `product_attributes` dobija `has_expiry` i `expiry_warn_days`; nove tabele `stock_batches` (serije po proizvodu i lokaciji, sa rokom) i `stock_batch_events` (dnevnik koji se samo dopunjava); samo dodavanje — **implementirano, testirano na probnoj bazi, nije primenjeno u produkciji** |
 
 Nijedna kolona se ne briše ni preimenuje. Spajanje nikad ne briše stari red dobavljača: deaktivira se i preusmerava uz istoriju.
 

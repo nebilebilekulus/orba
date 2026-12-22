@@ -36,6 +36,7 @@ final class ReceivingController
         Session::flash('receiving_old', json_encode([
             'order' => $orderId, 'location_id' => (string)($_POST['location_id'] ?? ''), 'delivery_number' => mb_substr((string)($_POST['delivery_number'] ?? ''), 0, 60),
             'qty' => $flat($_POST['qty'] ?? []), 'note' => $flat($_POST['note'] ?? []),
+            'exp_date' => array_map($flat, array_filter((array)($_POST['exp_date'] ?? []), 'is_array')), 'exp_qty' => array_map($flat, array_filter((array)($_POST['exp_qty'] ?? []), 'is_array')),
             'close_remainder' => !empty($_POST['close_remainder']), 'resale_ok' => !empty($_POST['resale_ok']),
         ], JSON_UNESCAPED_UNICODE));
     }
@@ -66,12 +67,16 @@ final class ReceivingController
             foreach ((array)($_POST['qty'] ?? []) as $id => $v) { if (is_scalar($v) && trim((string)$v) !== '') { $rec[(string)$id] = (string)$v; } }
             foreach ((array)($_POST['note'] ?? []) as $id => $v) { if (is_scalar($v)) { $notes[(string)$id] = (string)$v; } }
         }
+        $exp = [];
+        foreach ((array)($_POST['exp_date'] ?? []) as $id => $dates) {
+            $exp[(string)$id] = ['dates' => array_values(array_filter((array)$dates, 'is_scalar')), 'qtys' => array_values(array_filter((array)(($_POST['exp_qty'] ?? [])[$id] ?? []), 'is_scalar'))];
+        }
         $loc = (string)($_POST['location_id'] ?? '');
         try {
             $stored = $ph->store($org, (array)($_FILES['photo'] ?? []));
             $policy = $ph->policy($org, $loc);
             $r = (new Receiving($pdo))->receive($org, $u['membership_id'], (string)($p['id'] ?? ''), $loc, trim((string)($_POST['delivery_number'] ?? '')) ?: null,
-                $rec, $notes, !$asIs && !empty($_POST['close_remainder']), $allowed, (string)($_POST['idem'] ?? ''), $stored, $policy, !empty($_POST['resale_ok']));
+                $rec, $notes, !$asIs && !empty($_POST['close_remainder']), $allowed, (string)($_POST['idem'] ?? ''), $stored, $policy, !empty($_POST['resale_ok']), $exp);
             if ($r['duplicate']) { $ph->discard($stored, $org); }
             Session::flash('done', t($r['closed'] ? 'receiving.done_closed' : 'receiving.done_partial'));
             if ($policy === 'recommended' && $stored === [] && !$r['duplicate']) { Session::flash('warn', t('receiving.warn_no_photo')); }

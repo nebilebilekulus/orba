@@ -28,6 +28,12 @@ $units = $opt['units']; $cats = $opt['categories'];
 <label class="check"><input type="checkbox" name="for_resale" value="1"<?= (int)$p['for_resale'] === 1 ? ' checked' : '' ?>> <?= e(t('products.for_resale')) ?></label>
 <button class="btn" type="submit"><?= e(t('products.save')) ?></button></form>
 
+<form class="card" method="post" action="/products/<?= e($p['id']) ?>/expiry"><?= csrf_field() ?>
+<h2><?= e(t('products.expiry_title')) ?></h2><p class="muted"><?= e(t('products.expiry_hint')) ?></p>
+<label class="check"><input type="checkbox" name="has_expiry" value="1"<?= (int)$p['has_expiry'] === 1 ? ' checked' : '' ?>> <?= e(t('products.has_expiry')) ?></label>
+<label for="expdays"><?= e(t('products.expiry_days')) ?></label><input id="expdays" name="expiry_warn_days" type="text" inputmode="numeric" maxlength="3" size="4" placeholder="<?= e((string)\Orba\Infra\Expiry::DEFAULT_WARN_DAYS) ?>" value="<?= e($p['expiry_warn_days'] === null ? '' : (string)(int)$p['expiry_warn_days']) ?>">
+<button class="btn" type="submit"><?= e(t('products.save')) ?></button></form>
+
 <?php if ($canPricing): $age = (string)($p['price_age'] ?? 'none'); ?>
 <section class="card pricing"><h2><?= e(t('products.pricing_title')) ?></h2><p class="muted"><?= e(t('products.pricing_hint')) ?></p>
 <form method="post" action="/products/<?= e($p['id']) ?>/price"><?= csrf_field() ?>

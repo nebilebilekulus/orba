@@ -27,6 +27,7 @@ ORBA numbering starts at 0001 (baseline). `schema_migrations` is owned by the Mi
 | 0010 | `product_attributes` (indicative price, "for resale" mark per product; `products` stays untouched) and `approval_rules` (one rule per organisation: switch, optional threshold, approver person or role) — **implemented, tested on a scratch database, not applied in production**.
 | 0011 | `product_attributes` gets `minimum_stock`, `standard_quantity`, `price_entered_at`; new `product_price_history` (append-only), `price_age_settings`; `requisition_items.stock_level` (`low` / `out`); permission `pricing.manage` granted to roles that already manage orders or the organisation. |
 | 0012 | `suppliers` gets optional ordering fields: `order_days` (ISO days 1–7), `order_cutoff` (latest time), `lead_days_min` / `lead_days_max`, `min_order_value`, `order_channel`; columns only added — **implemented, tested on a scratch database, not applied in production**
+| 0013 | `product_attributes` gets `has_expiry` and `expiry_warn_days`; new tables `stock_batches` (batches per product and location, with the expiry date) and `stock_batch_events` (append-only trail); additive — **implemented, tested on a scratch database, not applied in production** |
 
 No existing column is dropped or renamed. A merge never deletes the old supplier row: it is deactivated and re-pointed with history.
 
