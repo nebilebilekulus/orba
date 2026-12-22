@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 use Orba\Core\{Auth, Config, Csrf, Db, I18n, Session};
-use Orba\Http\{AccountController, ApprovalController, CatalogController, NeedController, NeedSettingsController, OrderController, ProductController, ReceivingController, ReportController, RoleController, Router, SupplierController, UserController, View};
+use Orba\Http\{AccountController, ApprovalController, CatalogController, ExpiryController, NeedController, NeedSettingsController, OrderController, ProductController, ReceivingController, ReportController, RoleController, Router, SupplierController, UserController, View};
 use Orba\Infra\{MailProbe, Migrator};
 
 $root = dirname(__DIR__);
@@ -76,6 +76,10 @@ $r->post('/products/{id}', static fn(array $p) => ProductController::update($p))
 $r->post('/products/{id}/attributes', static fn(array $p) => ProductController::attributes($p));
 $r->post('/products/{id}/aliases', static fn(array $p) => ProductController::aliases($p));
 $r->post('/products/{id}/price', static fn(array $p) => ProductController::price($p));
+$r->get('/expiry', static fn() => ExpiryController::index());
+$r->post('/expiry/{id}/date', static fn(array $p) => ExpiryController::date($p));
+$r->post('/expiry/{id}/close', static fn(array $p) => ExpiryController::close($p));
+$r->post('/products/{id}/expiry', static fn(array $p) => ProductController::expiry($p));
 $r->post('/products/{id}/stock-rules', static fn(array $p) => ProductController::stockRules($p));
 $r->post('/products/{id}/links', static fn(array $p) => ProductController::links($p));
 $r->post('/products/{id}/image', static fn(array $p) => ProductController::image($p));

@@ -109,5 +109,10 @@ return [
     'products.stock_std' => 'Standardna količina za poručivanje',
     'products.stock_hint' => 'Orijentir za nabavku, ne stanje magacina. Minimalna zaliha je ono što uvek treba da je na raspolaganju; standardna količina se predlaže pri unosu trebovanja. Prazno = bez pravila.',
     'products.error_stock_rule' => 'Unesi pozitivan broj (najviše dve decimale) ili ostavi prazno.',
+    'products.expiry_title' => 'Rok trajanja',
+    'products.expiry_hint' => 'Za proizvode sa rokom trajanja pri prijemu robe upisuje se datum isteka, a pregled Rokovi pokazuje šta uskoro ističe. Prijem se ne blokira ako rok nije upisan.',
+    'products.has_expiry' => 'Ima rok trajanja',
+    'products.expiry_days' => 'Upozori dana pre isteka (prazno = 3)',
+    'products.error_expiry_days' => 'Broj dana mora biti ceo broj od 1 do 365 ili prazno.',
     'products.ext_link' => 'Spoljni link',
 ];

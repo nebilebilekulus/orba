@@ -38,5 +38,9 @@ return [
     'receiving.resale_confirm' => 'I confirm the goods for resale were checked (quantity, condition, expiry).',
     'receiving.error_resale' => 'Goods for resale need a confirmation: tick that they were checked.',
     'receiving.photo_again' => 'Choose the photo again, the browser does not keep it.',
+    'receiving.expiry_label' => 'Expiry date',
+    'receiving.expiry_qty' => 'quantity',
+    'receiving.expiry_more' => '+ another date',
+    'receiving.expiry_hint' => 'If several dates arrive, enter the quantity for each. Without a date the line stays on the Shelf life page as "date not entered".',
     'receiving.note_placeholder' => 'Reason for the difference',
 ];

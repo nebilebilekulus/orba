@@ -129,3 +129,11 @@ fieldset.days label.check{display:inline-flex;margin-right:14px}
 table.products a.name{color:inherit;text-decoration:none}table.products a.name:hover{text-decoration:underline}
 a.ext{white-space:nowrap}.extrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:4px 0}
 details.inline summary{list-style:none;cursor:pointer;display:inline-block}details.inline summary::-webkit-details-marker{display:none}details.inline[open]{flex:1 1 100%}details.inline[open] input{margin-top:8px}
+/* shelf life */
+.pill{display:inline-block;padding:1px 9px;border-radius:1em;font-size:.8rem;font-weight:600;white-space:nowrap}
+.pill-ok{background:var(--ok-bg);color:var(--ok)}.pill-soon{background:var(--warn-bg);color:var(--warn)}.pill-expired{background:var(--bad-bg);color:var(--bad)}.pill-missing{background:#e5e7eb;color:#374151}
+tr.exp-expired td{background:#fdf2f2}tr.exp-missing td{background:#f6f7f9}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:0 0 14px}.filters label{display:flex;flex-direction:column;gap:3px;font-size:.85rem}
+.expiry-row td{padding-top:0}.exprow{display:inline-flex;gap:6px;margin:4px 8px 4px 0}.expiry-row details.inline{display:inline-block;margin-left:4px}.expiry-row details.inline[open]{flex:none}
+ul.trail{margin:.4rem 0 0;padding-left:1.1rem;font-size:.85rem}
+table.expiry details.inline[open]{text-align:left}table.expiry details.inline form{margin:8px 0}

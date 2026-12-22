@@ -17,6 +17,7 @@ final class Receiving
     public function __construct(private PDO $pdo)
     {
         class_exists(UserAdmin::class);
+        class_exists(Expiry::class) || require_once __DIR__ . '/Expiry.php'; // also when a script loads classes by hand
         $this->needs = new Needs($pdo);
     }
 
@@ -46,24 +47,26 @@ final class Receiving
     /** @return list<array{id:string,product:string,unit:string,ordered:string,got:string,remaining:string}> */
     public function lines(string $orgId, string $poId): array
     {
-        $st = $this->pdo->prepare('SELECT poi.id, p.name AS product, u.symbol AS unit, poi.quantity AS ordered,
+        $st = $this->pdo->prepare('SELECT poi.id, poi.product_id, p.name AS product, u.symbol AS unit, poi.quantity AS ordered,
                     COALESCE((SELECT SUM(di.received_quantity) FROM delivery_items di WHERE di.purchase_order_item_id = poi.id), 0) AS got,
-                    COALESCE((SELECT pa.for_resale FROM product_attributes pa WHERE pa.product_id = poi.product_id AND pa.organization_id = poi.organization_id), 0) AS resale
+                    COALESCE((SELECT pa.for_resale FROM product_attributes pa WHERE pa.product_id = poi.product_id AND pa.organization_id = poi.organization_id), 0) AS resale,
+                    COALESCE((SELECT pa.has_expiry FROM product_attributes pa WHERE pa.product_id = poi.product_id AND pa.organization_id = poi.organization_id), 0) AS has_expiry
                FROM purchase_order_items poi JOIN products p ON p.id = poi.product_id JOIN units_of_measure u ON u.id = poi.unit_id
               WHERE poi.purchase_order_id = ? AND poi.organization_id = ? ORDER BY p.name');
         $st->execute([$poId, $orgId]);
-        return array_map(static fn($r) => ['id' => $r['id'], 'product' => $r['product'], 'unit' => $r['unit'], 'ordered' => (string)(float)$r['ordered'], 'got' => (string)(float)$r['got'],
-            'remaining' => (string)max(0.0, round((float)$r['ordered'] - (float)$r['got'], 4)), 'resale' => (int)$r['resale'] === 1], $st->fetchAll(PDO::FETCH_ASSOC));
+        return array_map(static fn($r) => ['id' => $r['id'], 'product_id' => $r['product_id'], 'product' => $r['product'], 'unit' => $r['unit'], 'ordered' => (string)(float)$r['ordered'], 'got' => (string)(float)$r['got'],
+            'remaining' => (string)max(0.0, round((float)$r['ordered'] - (float)$r['got'], 4)), 'resale' => (int)$r['resale'] === 1, 'has_expiry' => (int)$r['has_expiry'] === 1], $st->fetchAll(PDO::FETCH_ASSOC));
     }
 
     /**
      * @param array<string,?string> $received purchase order item id => received quantity; empty or missing = as written (what is still owed)
      * @param array<string,?string> $notes    purchase order item id => note (mandatory when the quantity differs from what is owed)
      * @param list<string> $allowedLocations
+     * @param array<string,array{dates?:list<string>,qtys?:list<string>}> $expiry purchase order item id => expiry rows, read for products flagged with a shelf life (batches are created; a missing date never blocks receiving)
      * @param list<array{file:string,bytes:int,width:int,height:int}> $photos already stored files (DeliveryPhotos::store); the caller discards them when the receipt is a duplicate or fails
      * @return array{delivery_id:string,closed:bool,duplicate:bool,photos:int}
      */
-    public function receive(string $orgId, string $actor, string $poId, string $locationId, ?string $deliveryNumber, array $received, array $notes, bool $closeRemainder, array $allowedLocations, string $idemKey, array $photos = [], string $photoPolicy = 'off', bool $resaleConfirmed = false): array
+    public function receive(string $orgId, string $actor, string $poId, string $locationId, ?string $deliveryNumber, array $received, array $notes, bool $closeRemainder, array $allowedLocations, string $idemKey, array $photos = [], string $photoPolicy = 'off', bool $resaleConfirmed = false, array $expiry = []): array
     {
         if (!in_array($locationId, $allowedLocations, true)) { throw new UserInputException(['receiving.error_location']); }
         $fp = hash('sha256', $poId . '|' . $actor . '|' . $idemKey);
@@ -94,7 +97,8 @@ final class Receiving
                 }
                 $note = trim((string)($notes[$l['id']] ?? ''));
                 if (abs($q - $owed) > self::EPS && $note === '') { throw new UserInputException(['receiving.error_note']); }
-                $plan[$l['id']] = ['q' => $q, 'note' => $note === '' ? null : mb_substr($note, 0, 500, 'UTF-8'), 'unit' => null];
+                $batches = ($l['has_expiry'] && $q > self::EPS) ? Expiry::parseRows((array)($expiry[$l['id']]['dates'] ?? []), (array)($expiry[$l['id']]['qtys'] ?? []), $q) : [];
+                $plan[$l['id']] = ['q' => $q, 'note' => $note === '' ? null : mb_substr($note, 0, 500, 'UTF-8'), 'unit' => null, 'product_id' => $l['product_id'], 'batches' => $batches];
                 $any = $any || $q > self::EPS;
             }
             if ($plan === []) { throw new UserInputException(['receiving.error_state']); }
@@ -113,6 +117,7 @@ final class Receiving
                     ->execute([UserAdmin::uuid(), $orgId, $actor, 'delivery.resale_confirmed', 'delivery', $delId, json_encode(['products' => $resale], JSON_UNESCAPED_UNICODE)]);
             }
             $unitOf = $this->pdo->prepare('SELECT unit_id FROM purchase_order_items WHERE id = ?');
+            $expiryService = new Expiry($this->pdo);
             $insDi = $this->pdo->prepare('INSERT INTO delivery_items (id, organization_id, delivery_id, purchase_order_item_id, received_quantity, unit_id, discrepancy_note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())');
             $allocs = $this->pdo->prepare('SELECT a.id, a.requisition_item_id, a.allocated_quantity, ri.status, ri.product_id, r.location_id,
                         COALESCE((SELECT SUM(da.allocated_received_quantity) FROM delivery_allocations da WHERE da.requisition_item_id = a.requisition_item_id), 0) AS got
@@ -124,7 +129,9 @@ final class Receiving
             foreach ($plan as $poiId => $p) {
                 $unitOf->execute([$poiId]);
                 $diId = UserAdmin::uuid();
-                $insDi->execute([$diId, $orgId, $delId, $poiId, number_format($p['q'], 4, '.', ''), $unitOf->fetchColumn(), $p['note']]);
+                $unitId = $unitOf->fetchColumn();
+                $insDi->execute([$diId, $orgId, $delId, $poiId, number_format($p['q'], 4, '.', ''), $unitId, $p['note']]);
+                if ($p['batches'] !== []) { $expiryService->createBatches($orgId, $actor, $diId, $p['product_id'], $locationId, (string)$unitId, $p['batches']); }
                 $left = $p['q'];
                 $allocs->execute([$poiId, $orgId]);
                 foreach ($allocs->fetchAll(PDO::FETCH_ASSOC) as $a) {

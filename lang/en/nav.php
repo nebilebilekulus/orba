@@ -1,6 +1,7 @@
 <?php
 return [
     'nav.dashboard' => 'Dashboard',
+    'nav.expiry' => 'Shelf life',
     'nav.users' => 'Users',
     'nav.system' => 'System',
     'nav.mail' => 'Test e-mail',
