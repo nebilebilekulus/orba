@@ -66,11 +66,6 @@ jobs:
           ORBA_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=orba_t'
           ORBA_TEST_USER: root
           ORBA_TEST_PASS: root
-      - run: php tests/ProcuraCompareTest.php
-        env:
-          ORBA_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=orba_t'
-          ORBA_TEST_USER: root
-          ORBA_TEST_PASS: root
       - run: php tests/CatalogScopeTest.php
         env:
           ORBA_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=orba_t'
@@ -106,22 +101,7 @@ jobs:
           ORBA_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=orba_t'
           ORBA_TEST_USER: root
           ORBA_TEST_PASS: root
-      - run: php tests/ProcuraActiveChainTest.php
-        env:
-          ORBA_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=orba_t'
-          ORBA_TEST_USER: root
-          ORBA_TEST_PASS: root
-      - run: php tests/NeedsResetTest.php
-        env:
-          ORBA_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=orba_t'
-          ORBA_TEST_USER: root
-          ORBA_TEST_PASS: root
       - run: php tests/NotificationsTest.php
-        env:
-          ORBA_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=orba_t'
-          ORBA_TEST_USER: root
-          ORBA_TEST_PASS: root
-      - run: php tests/ImporterTest.php
         env:
           ORBA_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=orba_t'
           ORBA_TEST_USER: root

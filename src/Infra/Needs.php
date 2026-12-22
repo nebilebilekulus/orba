@@ -19,7 +19,7 @@ final class Needs
         class_exists(UserAdmin::class); // loads UserAdmin.php (UserInputException, uuid())
     }
 
-    /** R-02: role over location over organisation; with several roles "quantity" wins; default "quantity" (the PROCURA behaviour). */
+    /** R-02: role over location over organisation; with several roles "quantity" wins; default "quantity". */
     public function modeFor(string $orgId, string $membershipId, ?string $locationId): string
     {
         $st = $this->pdo->prepare('SELECT scope_type, scope_id, mode FROM requisition_modes WHERE organization_id = ?');

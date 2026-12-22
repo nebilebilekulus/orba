@@ -4,7 +4,7 @@ namespace Orba\Core;
 
 use PDO;
 
-/** Sign-in against the PROCURA-compatible users/memberships tables (bcrypt hashes verify as they are). */
+/** Sign-in against the users/memberships tables (bcrypt hashes verify as they are). */
 final class Auth
 {
     private const MAX_FAILS_EMAIL = 5;

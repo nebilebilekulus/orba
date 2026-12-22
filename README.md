@@ -6,7 +6,7 @@ ORBA — by Pantić & Claude
 
 ## Status
 
-Running at `orba.pantic.rs`, deployed by the owner. It is the successor of PROCURA (`nebilebilekulus/procura`), which stays in production, untouched, until the data is moved and verified. Working today (each item tested on a scratch database; production confirmation noted in `docs/en/DEPLOY.md`): users and roles, role-based catalogue, product and supplier administration, needs (simple or with quantity), approval by indicative price, ordering, receiving with delivery-note photo and resale confirmation, lead-time report, e-mail notifications through a queue, Serbian / English / Nepali interface. **Not built:** the cut-over from PROCURA (only a read-only compare screen exists), Telegram, standard quantities, the remaining notifications.
+Running at `orba.pantic.rs`, deployed by the owner. It replaced the earlier procurement application; the data cut-over was done on 14 Dec 2026 (see `docs/en/MIGRATION-PLAN.md`). Working today (each item tested on a scratch database; production confirmation noted in `docs/en/DEPLOY.md`): users and roles, role-based catalogue, product and supplier administration, needs (simple or with quantity), approval by indicative price, ordering, receiving with delivery-note photo and resale confirmation, lead-time report, e-mail notifications through a queue, Serbian / English / Nepali interface. **Not built:** onboarding of a new client (first organisation and administrator, catalogue import), Telegram, standard quantities, the remaining notifications.
 
 ## What it is
 
@@ -20,7 +20,7 @@ PHP 8.5 (no framework, no Composer), MariaDB, cPanel hosting without SSH (deploy
 
 English in `docs/en`, Serbian in `docs/sr` (same file names; `php tools/check-docs.php` checks parity):
 ARCHITECTURE, DATA-MODEL, REQUISITIONS (rules R-01…R-19), PRODUCTS, ROLES, USERS, I18N, MIGRATION-PLAN, DEPLOY (first install and numbered updates), `adr/`.
-Also [docs/DECISIONS.md](docs/DECISIONS.md) (business decisions carried over from PROCURA) and [docs/CREDITS.md](docs/CREDITS.md).
+Also [docs/DECISIONS.md](docs/DECISIONS.md) (business decisions carried over from earlier conversations) and [docs/CREDITS.md](docs/CREDITS.md).
 
 ## Checks before a commit
 
@@ -30,7 +30,7 @@ Also [docs/DECISIONS.md](docs/DECISIONS.md) (business decisions carried over fro
 
 ## Srpski
 
-**ORBA** (Order, Receive, Balance, Audit) je sistem za nabavku u ugostiteljstvu sa više lokacija. Naslednik je aplikacije PROCURA, koja ostaje u produkciji, netaknuta, dok se podaci ne prenesu i provere.
+**ORBA** (Order, Receive, Balance, Audit) je sistem za nabavku u ugostiteljstvu sa više lokacija. Zamenila je raniju aplikaciju za nabavku; podaci su preneti 14. 12. 2026. (vidi `docs/sr/MIGRATION-PLAN.md`).
 
 Radi na `orba.pantic.rs` (otpremio vlasnik). Radi: korisnici i uloge, katalog po ulozi, administracija proizvoda i dobavljača, trebovanja (jednostavno ili sa količinom), odobravanje po okvirnoj ceni, poručivanje, prijem sa fotografijom otpremnice i potvrdom za robu za prodaju, izveštaj o rokovima isporuke, e-mail obaveštenja kroz red, interfejs na srpskom, engleskom i nepalskom. **Nije građeno:** prelazak iz PROCURE (postoji samo ekran poređenja, samo za čitanje), Telegram, standardne količine, ostala obaveštenja.
 

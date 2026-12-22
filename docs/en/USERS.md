@@ -4,10 +4,10 @@
 
 Model taken from NEBA (employee access): an administrator creates the account with a **temporary password**, the person must change it on first sign-in, the administrator can reset it, and accounts are deactivated, never deleted. No new table is needed (`users.must_change_password` and `users.phone` exist since migration 0002).
 
-## Facts from the live PROCURA data (aggregates only)
+## Facts from the live data at cut-over (aggregates only)
 - 4 roles: `employee` (17 people), `location_manager` (3), `procurement` (1), `org_admin` (1). Only `org_admin` holds `users.manage`.
 - 18 of 22 memberships have location scope `all`, 4 have `assigned`.
-- `organization_password_policies` has no row, so the PROCURA minimum length was never configured here.
+- `organization_password_policies` has no row, so no minimum length was ever configured here.
 - All 22 e-mail addresses are unverified; 9 accounts never signed in.
 
 ## Rules

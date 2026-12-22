@@ -2,9 +2,9 @@
 
 [English](../en/ROLES.md) · Status: **implementirano i testirano (probna MariaDB + HTTP provera); još nije potvrđeno u produkciji**
 
-Administrator pravi uloge i bira im dozvole; uloge se potom dodeljuju korisnicima na stranici *Korisnici*. Nova tabela nije potrebna: koriste se `roles`, `role_permissions`, `permissions` iz PROCURA šeme.
+Administrator pravi uloge i bira im dozvole; uloge se potom dodeljuju korisnicima na stranici *Korisnici*. Nova tabela nije potrebna: koriste se `roles`, `role_permissions`, `permissions` iz osnovne šeme.
 
-## Činjenice iz žive PROCURA baze (samo zbirni podaci)
+## Činjenice iz žive baze u trenutku prelaska (samo zbirni podaci)
 - 24 dozvole (`permissions` je zajednička tabela, bez organizacije), grupisane po prefiksu: `audit`, `catalog`, `dashboard`, `delivery`, `financial`, `organization`, `purchase_order`, `reports`, `requisition`, `roles`, `supplier`, `users`.
 - Sistemske uloge: `employee` (6 dozvola), `location_manager` (11), `procurement` (14), `org_admin` (20). Dozvolu `roles.manage` ima samo `org_admin`.
 - Dozvole se proveravaju pri svakom zahtevu (nema keširanja), pa izmena važi odmah.

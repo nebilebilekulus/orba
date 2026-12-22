@@ -4,10 +4,10 @@
 
 Model je preuzet iz NEBA (pristup zaposlenih): administrator pravi nalog sa **privremenom lozinkom**, osoba je mora promeniti pri prvoj prijavi, administrator je može resetovati, a nalozi se deaktiviraju, nikad ne brišu. Nova tabela nije potrebna (`users.must_change_password` i `users.phone` postoje od migracije 0002).
 
-## Činjenice iz žive PROCURA baze (samo zbirni podaci)
+## Činjenice iz žive baze u trenutku prelaska (samo zbirni podaci)
 - 4 uloge: `employee` (17 ljudi), `location_manager` (3), `procurement` (1), `org_admin` (1). Samo `org_admin` ima `users.manage`.
 - 18 od 22 članstva ima opseg lokacija `all`, 4 imaju `assigned`.
-- `organization_password_policies` nema nijedan red, pa PROCURA minimalna dužina ovde nikad nije podešena.
+- `organization_password_policies` nema nijedan red, pa minimalna dužina ovde nikad nije podešena.
 - Svih 22 e-mail adresa je nepotvrđeno; 9 naloga se nikad nije prijavilo.
 
 ## Pravila

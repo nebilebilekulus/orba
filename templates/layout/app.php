@@ -32,7 +32,7 @@ if ($can('organization.manage')) { $adm .= $link('/settings/needs', 'nav.setting
 if ($can('users.manage')) { $adm .= $link('/users', 'nav.users', 'users'); }
 if ($can('roles.manage')) { $adm .= $link('/roles', 'nav.roles', 'roles'); }
 $groups['nav.group_admin'] = $adm;
-if ($sa) { $groups['nav.group_system'] = $link('/system/migrations', 'nav.system', 'system') . $link('/system/import', 'nav.import', 'import') . $link('/system/compare', 'nav.compare', 'compare') . $link('/system/mail', 'nav.mail', 'mail'); }
+if ($sa) { $groups['nav.group_system'] = $link('/system/migrations', 'nav.system', 'system') . $link('/system/mail', 'nav.mail', 'mail'); }
 $here = $active !== '' && ($l = t('nav.' . $active)) !== 'nav.' . $active ? $l : '';
 $alert = $ordersN + $apprN;
 ?>

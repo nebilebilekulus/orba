@@ -1,6 +1,6 @@
 # Product administration
 
-[Srpski](../sr/PRODUCTS.md) · Status: **implemented and tested (service tests, HTTP smoke on a scratch database); not yet verified in production.** No migration: the PROCURA tables `products`, `product_categories`, `product_search_aliases`, `product_suppliers` are used as they are.
+[Srpski](../sr/PRODUCTS.md) · Status: **implemented and tested (service tests, HTTP smoke on a scratch database); not yet verified in production.** No migration: the baseline tables `products`, `product_categories`, `product_search_aliases`, `product_suppliers` are used as they are.
 
 Menu *Products* (permission `catalog.manage`). Pages: `/products` (list), `/products/new`, `/products/{id}` (edit), `/categories` (product groups).
 
@@ -12,7 +12,7 @@ Menu *Products* (permission `catalog.manage`). Pages: `/products` (list), `/prod
 | PR-03 | Product: name (required, at most 190, unique in the organisation, case-insensitive), group (optional), base unit (required), code, barcode, link, description, active. Saving without a change writes nothing. |
 | PR-04 | Aliases: up to 20 per product, one per line, duplicates collapsed after normalising; quick search (R-04) finds the product by them. |
 | PR-05 | Supplier links: supplier, order unit, number of base units per order unit (> 0), supplier code. **One primary supplier per product** (the one suggested when ordering); choosing another clears the old mark; an inactive link cannot be primary. Links are added or edited, never deleted; a supplier of another organisation is refused. |
-| PR-06 | Picture: JPEG, PNG or WebP, re-encoded as JPEG (long side 800 px, EXIF orientation applied), stored in `storage/product-images/`. The previous file stays on disk (it may be PROCURA's original). A photo larger than the hosting limit gives a clear message. |
+| PR-06 | Picture: JPEG, PNG or WebP, re-encoded as JPEG (long side 800 px, EXIF orientation applied), stored in `storage/product-images/`. The previous file stays on disk (it may be the original). A photo larger than the hosting limit gives a clear message. |
 | PR-07 | Groups: name (unique, at most 120), optional parent (no cycles), active. Never deleted. |
 | PR-08 | Every change runs in one transaction with its `audit_logs` row (`product.create/update/aliases/links/image`, `category.create/update`; for an update only the changed fields, before and after). |
 | PR-10 | **Connect suppliers** (`/products/link`, button on the list with the number of unlinked products): filter (search, group, "no supplier" or "linked to X"), tick products (select all), choose one supplier, save. A new link uses the product's base unit and 1 unit per order unit; an existing inactive link is switched back on; the supplier becomes primary only where the product has no active primary, unless *make primary* is ticked. Up to 500 at a time, one transaction, one audit row. Repeating is harmless. |

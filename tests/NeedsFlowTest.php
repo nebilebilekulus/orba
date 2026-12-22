@@ -39,7 +39,7 @@ check('all scope: every active location of the organisation', LocationAccess::id
 check('named() gives id and name', LocationAccess::named($pdo, 'o1', 'mA') === [['id' => 'l1', 'name' => 'Zvezdara']]);
 
 // ---- entry mode (R-02)
-check('default mode is "quantity" (PROCURA behaviour)', $n->modeFor('o1', 'mA', 'l1') === 'quantity');
+check('default mode is "quantity"', $n->modeFor('o1', 'mA', 'l1') === 'quantity');
 $pdo->exec("INSERT INTO requisition_modes (organization_id,scope_type,scope_id,mode,updated_at) VALUES ('o1','org','','simple',NOW())");
 check('organisation setting applies', $n->modeFor('o1', 'mA', 'l1') === 'simple');
 $pdo->exec("INSERT INTO requisition_modes (organization_id,scope_type,scope_id,mode,updated_at) VALUES ('o1','location','l1','quantity',NOW())");
