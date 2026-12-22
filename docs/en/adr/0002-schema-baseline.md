@@ -1,2 +1,2 @@
-# ADR-0002 PROCURA schema as the baseline
-Status: proposed. Reusing the **schema design** (not PHP code) keeps ids, hashes and history intact and makes the import a copy with checks. The schema is credited in `docs/CREDITS.md`. Alternative (new schema + transformation) was rejected: higher risk of data loss for no user benefit.
+# ADR-0002 Existing schema design as the baseline
+Status: accepted and implemented. ORBA reuses an existing **schema design** (not PHP code); it is migration `0001_baseline_procura.sql`, and that historical file name stays because the Migrator keeps its checksum. Reuse kept ids, hashes and history intact and made the data move a copy with checks. The schema is credited in `docs/CREDITS.md`. The alternative (new schema + transformation) was rejected: higher risk of data loss for no user benefit.

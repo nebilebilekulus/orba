@@ -2,7 +2,7 @@
 
 [English](../en/DATA-MODEL.md) · Status: **implementirano** (migracije 0001–0011 u repozitorijumu; 0001–0007 su primenjene u vlasnikovoj produkcijskoj bazi, ostale on primenjuje uz svako ažuriranje)
 
-## Osnova = PROCURA šema (migracija 0001)
+## Osnovna šema (migracija 0001, `0001_baseline_procura.sql` — istorijsko ime fajla)
 34 tabele (+ `schema_migrations`, u vlasništvu Migratora), CHAR(36) UUID ključevi, multi-tenant (`organization_id`). Grupe:
 - Pristup: `users`, `organizations`, `memberships`, `roles`, `permissions`, `role_permissions`, `membership_roles`, `membership_permissions`, `membership_location_access`, `locations`, `login_attempts`, `organization_password_policies`.
 - Katalog: `products`, `product_categories`, `product_search_aliases`, `units_of_measure`, `catalog_import_batches`, `catalog_import_rows`.
@@ -12,7 +12,7 @@
 - Sistem: `audit_logs`, `schema_migrations`.
 
 ## Dodaci (prve ORBA migracije, sve samo dodaju)
-ORBA numeracija počinje od 0001 (osnova). `schema_migrations` vodi Migrator, pa popravka nije potrebna; PROCURA redovi te tabele se **ne** uvoze.
+ORBA numeracija počinje od 0001 (osnova). `schema_migrations` vodi Migrator, pa popravka nije potrebna; redovi ranijeg sistema nisu deo nje.
 
 | Migracija | Promena |
 |---|---|

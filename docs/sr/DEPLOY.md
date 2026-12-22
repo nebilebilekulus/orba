@@ -5,8 +5,8 @@
 1. cPanel: napraviti poddomen `orba.pantic.rs` (document root = folder `public`), praznu MariaDB bazu i korisnika sa svim privilegijama nad njom. U MultiPHP izabrati PHP 8.5 i kliknuti Apply.
 2. Otpremiti paket (svi folderi pored `public/`). Kopirati `config/config.example.php` u `config/config.php` i popuniti bazu, `secret` (dug slučajan), `smtp`, `super_admin_emails` (tvoj e-mail) i `setup_token` (20+ slučajnih karaktera). Ove vrednosti nikad ne slati u chat.
 3. Otvoriti `https://orba.pantic.rs/system/migrations?token=<setup_token>` → štiklirati rezervnu kopiju → *Primeni migracije*.
-4. Otpremiti PROCURA dump u `storage/import/` (File Manager). Otvoriti `/system/import?token=<setup_token>` → pregled → uporediti brojeve → ukucati `UVOZ`.
-5. Prijaviti se postojećim PROCURA nalogom. Ukloniti `setup_token` iz `config.php`.
+4. Podaci su na ovoj instalaciji preneti 14. 12. 2026. (vidi MIGRATION-PLAN). Uvoz više ne postoji; prva organizacija i administrator za novu, praznu instalaciju još nisu napravljeni (vidi ARCHITECTURE-REVIEW).
+5. Prijaviti se postojećim nalogom. Ukloniti `setup_token` iz `config.php`.
 6. Prijaviti se → *Sistem → Probni e-mail* → *Pošalji probni e-mail*. Šalje na tvoju adresu preko bloka `smtp` iz `config.php`, a ako ne uspe prikazuje tačnu grešku (npr. sertifikat koji ne odgovara imenu u `host`).
 7. cPanel → Cron Jobs: na svakih 15 minuta `php <putanja>/tools/cron.php` (putanja onako kako je cPanel prikazuje; ne pogađati). cPanel može da pokrene CGI PHP: skripta radi i sa CLI i sa CGI i u svaki red loga upisuje `php=<verzija>/<sapi>`, pa `storage/cron.log` pokazuje i koji PHP radi.
 
@@ -22,20 +22,20 @@ Otpremiti izmenjene fajlove preko istih putanja (File Manager → Upload → Ext
 
 ## Ažuriranje 4: brza pretraga proizvoda (bez migracije)
 1. Otpremiti izmenjene fajlove (File Manager → Upload → Extract). Nova stavka menija: *Brza pretraga*.
-2. **Sličice:** u bazi je samo ime fajla (`products.image_path`), same slike nisu uvezene. Da bi se sličice videle, sadržaj direktorijuma `storage/product-images/` iz PROCURE kopirati u `storage/product-images/` u ORBA (van javnog direktorijuma; isti nazivi fajlova). Bez toga pretraga radi, a umesto slike je prazan okvir. Smanjene kopije (96 px) ORBA sama pravi u `storage/cache/` (traži PHP ekstenziju GD; bez nje se prikazuje original).
+2. **Sličice:** u bazi je samo ime fajla (`products.image_path`), same slike nisu uvezene. Da bi se sličice videle, sadržaj direktorijuma sa slikama proizvoda iz ranije aplikacije kopirati u `storage/product-images/` u ORBA (van javnog direktorijuma; isti nazivi fajlova). Bez toga pretraga radi, a umesto slike je prazan okvir. Smanjene kopije (96 px) ORBA sama pravi u `storage/cache/` (traži PHP ekstenziju GD; bez nje se prikazuje original).
 3. Provera: *Brza pretraga* → ukucati dva slova poznatog proizvoda.
 
 ## Ažuriranje 5: uloge (traži migraciju 0005)
 Otpremiti izmenjene fajlove (File Manager → Upload → Extract), pa kao Super Admin → *Sistem* → rezervna kopija → *Primeni migracije* (0005 dodaje uloge Konobar, Desk i Higijeničar sa dozvolama uloge `employee`; ne dodeljuje ih nikome i ništa postojeće ne menja). Nova stavka menija *Uloge* (vidi se samo ko ima `roles.manage`). Prva radnja: *Uloge → Nova uloga* → naziv „Management“ → izabrati dozvole (ili *Kopiraj* kod `location_manager` pa dopuniti) → *Napravi ulogu*; zatim je dodeliti korisnicima na stranici *Korisnici*. Vidi `docs/sr/ROLES.md`.
 
 ## Ažuriranje 6: trebovanja, poručivanje, prijem (traži migraciju 0006)
-Otpremiti izmenjene fajlove, pa kao Super Admin → *Sistem* → rezervna kopija → *Primeni migracije* (0006 čini traženu količinu opcionom, dodaje `suppliers.fulfilment_mode` i tabelu `requisition_modes`; postojeći podaci se ne diraju). Nove stavke menija *Trebovanja*, *Poručivanje* (sa brojem onoga što čeka), *Prijem robe* i *Podešavanja*; svaka se vidi samo ko ima odgovarajuću dozvolu (`requisition.create`/`requisition.view_own`, `purchase_order.manage`, `delivery.receive`, `organization.manage`). U podacima iz PROCURE se ništa ne menja osim: izbor dobavljača na trebovanju može dodati jednu vezu u `product_suppliers` (samo ako je polje označeno). Dobavljači kod kojih se ide po robu: podešavaju se na ekranu *Dobavljači* (Ažuriranje 7).
+Otpremiti izmenjene fajlove, pa kao Super Admin → *Sistem* → rezervna kopija → *Primeni migracije* (0006 čini traženu količinu opcionom, dodaje `suppliers.fulfilment_mode` i tabelu `requisition_modes`; postojeći podaci se ne diraju). Nove stavke menija *Trebovanja*, *Poručivanje* (sa brojem onoga što čeka), *Prijem robe* i *Podešavanja*; svaka se vidi samo ko ima odgovarajuću dozvolu (`requisition.create`/`requisition.view_own`, `purchase_order.manage`, `delivery.receive`, `organization.manage`). U postojećim podacima se ništa ne menja osim: izbor dobavljača na trebovanju može dodati jednu vezu u `product_suppliers` (samo ako je polje označeno). Dobavljači kod kojih se ide po robu: podešavaju se na ekranu *Dobavljači* (Ažuriranje 7).
 
 ## Ažuriranje 7: dobavljači i spajanje duplikata (traži migraciju 0007)
 Otpremiti izmenjene fajlove, pa kao Super Admin → rezervna kopija → *Primeni migracije* (0007 dodaje tabelu `supplier_merges`). Nova stavka menija *Dobavljači* (ko ima `supplier.manage`): izmena naziva, PIB-a i načina nabavke (dostava / preuzimanje), spajanje dva dobavljača i dugme *Primeni potvrđena spajanja* (7 parova potvrđenih 11. 12. 2026; bezbedno je pritisnuti dvaput). Spojeni dobavljač se deaktivira, ne briše; njegove veze sa proizvodima, narudžbine i trebovanja prelaze na zadržanog; istorija uvoza se ne dira.
 
 ## Ažuriranje 8: proba prelaska (bez migracije)
-Otpremiti izmenjene fajlove. Kao Super Admin: izvesti svež dump iz PROCURE (phpMyAdmin → Export, SQL, sa nazivima kolona), otpremiti ga u `storage/import/`, pa meni *Poređenje sa PROCUROM* → izabrati fajl → *Uporedi*. Ekran samo čita: dump učita u privremene kopije tabela i pokaže šta je novo, izmenjeno ili postoji samo u ORBI. Može se ponavljati koliko god treba.
+Probni prolaz prelaska (ekran za poređenje). Uklonjeno u ažuriranju 23.
 
 ## Ažuriranje 9: katalog po ulozi (traži migraciju 0008)
 Otpremi izmenjene fajlove, zatim kao Super Admin → backup → *Primeni migracije* (0008 dodaje `roles.restricts_catalog` i tabelu `product_roles`; sve uloge ostaju neograničene). Novo: *Uloge → Katalog uloge* po ulozi: štikliraj „Ograniči ovu ulogu“ i proizvode koje sme da vidi (za higijeničara, higijenske proizvode). Ništa se ne menja ni za koga dok uloga nije označena kao ograničena *i* dodeljena. Probaj sa korisnikom koji ima samo tu ulogu.
@@ -74,7 +74,7 @@ Otpremi izmenjene fajlove, zatim kao Super Admin → backup → *Primeni migraci
 Otpremi izmenjene fajlove. Nova stavka menija *Lista za kupovinu* (za uloge sa `purchase_order.manage`): štampa, deljenje sa telefona ili kopiranje. Čekiranje stavke ne evidentira prijem; to ostaje na *Prijem robe*.
 
 ## Ažuriranje 21: uvoz lanca aktivnih trebovanja i brisanje probnih trebovanja (bez migracije)
-Otpremi izmenjene fajlove. *Sistem → Uvoz iz PROCURE* sada radi probni prolaz i uvoz samo lanca aktivnih trebovanja (ništa drugo se ne uvozi). Novo: *Brisanje probnih trebovanja u ORBI* (nepovratno, traži backup i reč OBRISI; isključuje se samo čim se izvrši uvoz). Redosled na dan prelaska: backup ORBA baze, brisanje probnih trebovanja, dump PROCURE u `storage/import`, probni prolaz, uvoz.
+Uvoz lanca aktivnih trebovanja i brisanje probnih trebovanja; izvedeno 14. 12. 2026. Uklonjeno u ažuriranju 23.
 
 ## Ažuriranje 22: prijem robe na telefonu, podaci o dobavljaču, link proizvoda (migracija 0012)
 Otpremi izmenjene fajlove, zatim kao Super Admin → backup → *Primeni migracije* (0012: neobavezna polja dobavljača). *Prijem robe*: na telefonu je svaka stavka poseban blok, pa je polje *Napomena* uvek na ekranu; posle odbijenog unosa vraćaš se na istu pošiljku sa sačuvanim brojem otpremnice, količinama i napomenama (fotografiju treba izabrati ponovo). *Dobavljači*: forma ima kontakt osobu, adresu, matični broj, dane i sat naručivanja, rok isporuke, minimalnu vrednost, način slanja, rok plaćanja i napomenu; sve je neobavezno i za sada samo podsetnik (ORBA ih ne proverava pri poručivanju). *Proizvodi*: naziv je običan tekst-link, pored kategorije stoji *Spoljni link ↗* ako je URL unet, a na kartici proizvoda je URL prikazan kao sajt sa dugmetom *Izmeni*.

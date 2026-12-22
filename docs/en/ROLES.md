@@ -2,9 +2,9 @@
 
 [Srpski](../sr/ROLES.md) · Status: **implemented and tested (scratch MariaDB + HTTP check); not yet verified in production**
 
-An administrator creates roles and chooses their permissions; roles are then assigned to users on the *Users* page. No new table is needed: `roles`, `role_permissions`, `permissions` from the PROCURA schema are used.
+An administrator creates roles and chooses their permissions; roles are then assigned to users on the *Users* page. No new table is needed: `roles`, `role_permissions`, `permissions` from the baseline schema are used.
 
-## Facts from the live PROCURA database (aggregates only)
+## Facts from the live database at cut-over (aggregates only)
 - 24 permissions (`permissions` is a shared table with no organisation), grouped by prefix: `audit`, `catalog`, `dashboard`, `delivery`, `financial`, `organization`, `purchase_order`, `reports`, `requisition`, `roles`, `supplier`, `users`.
 - System roles: `employee` (6 permissions), `location_manager` (11), `procurement` (14), `org_admin` (20). Only `org_admin` holds `roles.manage`.
 - Permissions are checked on every request (no caching), so a change takes effect at once.

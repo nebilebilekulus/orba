@@ -2,7 +2,7 @@
 
 **ORBA — Order · Receive · Balance · Audit** · [Srpski](../sr/ARCHITECTURE.md)
 
-Status: **implemented**; the app runs on `orba.pantic.rs` (deployed by the owner, updates confirmed by him up to the connect-suppliers page). Telegram, web push and the cut-over from PROCURA are **not built**.
+Status: **implemented**; the app runs on `orba.pantic.rs` (deployed by the owner, updates confirmed by him up to the connect-suppliers page). Telegram, web push and onboarding of a new client (first organisation and administrator, catalogue import) are **not built**.
 
 ## Environment (facts from the owner)
 - cPanel shared hosting, PHP 8.5, MariaDB 10.11, no SSH, no terminal. Target: `orba.pantic.rs`.
@@ -12,17 +12,17 @@ Status: **implemented**; the app runs on `orba.pantic.rs` (deployed by the owner
 ## Layers
 ```
 public/        entry point, static assets
-src/Infra      services over PDO: needs, ordering, receiving, approvals, metrics, product and supplier admin, roles, users, mail queue, migrator, PROCURA import/compare
+src/Infra      services over PDO: needs, ordering, receiving, approvals, metrics, product and supplier admin, roles, users, mail queue, migrator
 src/Core       router support, config, i18n, session, CSRF, auth, DB
 src/Http       controllers, forms
 templates/     presentation only, text via t()
 lang/          sr-Latn (default), en, ne (Nepali, machine draft); no UI text outside lang/
 database/migrations/   numbered SQL, never edited after release
-tools/         cron.php (mail queue), check-i18n.php, check-docs.php, import-procura.php
+tools/         cron.php (mail queue), check-i18n.php, check-docs.php
 ```
 
 ## Principles
-1. **The database is the asset.** ORBA starts from the PROCURA schema (ADR-0002), so every user, product, supplier, link and audit row carries over with the same ids.
+1. **The database is the asset.** ORBA starts from an existing schema design (ADR-0002), so every user, product, supplier, link and audit row carried over with the same ids.
 2. **Business rules are carried over, code is not** (see `docs/DECISIONS.md`, `docs/CREDITS.md`).
 3. Tenant scope on every query; permissions and location scope are separate from job titles.
 4. Deactivate, never delete (users, locations, suppliers, products).

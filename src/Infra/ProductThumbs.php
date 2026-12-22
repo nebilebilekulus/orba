@@ -6,7 +6,7 @@ use PDO;
 
 /**
  * Small product pictures for quick entry (R-04).
- * Originals live outside the web root in storage/product-images/ (copied from PROCURA, file name = products.image_path).
+ * Originals live outside the web root in storage/product-images/ (file name = products.image_path).
  * A resized JPEG is cached in storage/cache/product-thumbs/. Without the GD extension the original is served as is.
  */
 final class ProductThumbs

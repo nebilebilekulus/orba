@@ -1,6 +1,6 @@
-# Business decisions carried over from PROCURA
+# Business decisions carried over from earlier conversations
 
-Source: the owner's decisions in the PROCURA conversations. Marked as decided unless noted.
+Source: the owner's decisions in earlier conversations. Marked as decided unless noted.
 Serbian terms are the names users see.
 
 ## Scope
@@ -39,6 +39,6 @@ Match by tax ID (PIB), then registration number, never by name alone. Arcadia Te
 Ordered vs delivered, differences, missing documentation. Filters: location, supplier, period, category.
 Export to Excel and PDF. Exports always separate locations clearly.
 
-## Open from PROCURA (to design out, not to copy)
+## Open from earlier conversations (to design out, not to copy)
 - Category mapping put every product into "Higijena"; categories must be changeable afterwards.
 - The "already ordered" warning was English and hard to read.

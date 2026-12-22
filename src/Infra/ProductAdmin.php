@@ -137,7 +137,7 @@ final class ProductAdmin
 
     /**
      * Indicative price (optional, used for the approval threshold, R-09) and the "for resale" mark (extra confirmation at receipt, R-10).
-     * Kept in product_attributes so the PROCURA `products` table stays as it is.
+     * Kept in product_attributes so the `products` table stays as it is.
      */
     public function setAttributes(string $orgId, ?string $actor, string $productId, ?string $price, bool $forResale, string $ip = '', string $ua = ''): void
     {
@@ -443,7 +443,7 @@ final class ProductAdmin
     // ---------------------------------------------------------------- picture
 
     /**
-     * Replace the product picture with an uploaded one (the old file is kept on disk: it may be PROCURA's original).
+     * Replace the product picture with an uploaded one (the old file is kept on disk: it may be the original).
      * @param array $field the $_FILES entry
      */
     public function setImage(string $orgId, ?string $actor, string $productId, array $field, bool $requireUploaded = true, string $ip = '', string $ua = ''): void

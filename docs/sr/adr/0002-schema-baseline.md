@@ -1,2 +1,2 @@
-# ADR-0002 PROCURA šema kao osnova
-Status: predloženo. Preuzimanje **dizajna šeme** (ne PHP koda) čuva id-jeve, heševe i istoriju i svodi uvoz na kopiranje sa proverama. Šema je navedena u `docs/CREDITS.md`. Alternativa (nova šema + transformacija) odbačena: veći rizik gubitka podataka bez koristi za korisnike.
+# ADR-0002 Postojeća šema kao osnova
+Status: prihvaćeno i implementirano. ORBA preuzima postojeći **dizajn šeme** (ne PHP kod); to je migracija `0001_baseline_procura.sql`, a istorijsko ime fajla ostaje jer Migrator čuva njegov checksum. Preuzimanje je sačuvalo id-jeve, heševe i istoriju i učinilo prenos podataka kopijom sa proverama. Šema je navedena u `docs/CREDITS.md`. Alternativa (nova šema + transformacija) odbačena je: veći rizik gubitka podataka bez koristi za korisnike.

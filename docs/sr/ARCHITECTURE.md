@@ -18,11 +18,11 @@ src/Http       kontroleri, forme
 templates/     samo prikaz, tekst preko t()
 lang/          sr-Latn (podrazumevano), en, ne (nepalski, mašinski nacrt); nijedan tekst interfejsa van lang/
 database/migrations/   numerisan SQL, ne menja se posle objave
-tools/         cron.php (red za mejlove), check-i18n.php, check-docs.php, import-procura.php
+tools/         cron.php (red za mejlove), check-i18n.php, check-docs.php
 ```
 
 ## Principi
-1. **Baza je vrednost.** ORBA kreće od PROCURA šeme (ADR-0002), pa svaki korisnik, proizvod, dobavljač, veza i audit zapis prelaze sa istim id-jevima.
+1. **Baza je vrednost.** ORBA kreće od postojećeg dizajna šeme (ADR-0002), pa su svaki korisnik, proizvod, dobavljač, veza i audit zapis preneti sa istim id-jevima.
 2. **Prenose se poslovna pravila, ne kod** (vidi `docs/DECISIONS.md`, `docs/CREDITS.md`).
 3. Tenant opseg u svakom upitu; dozvole i opseg lokacija odvojeni od naziva radnog mesta.
 4. Deaktivacija umesto brisanja (korisnici, lokacije, dobavljači, proizvodi).

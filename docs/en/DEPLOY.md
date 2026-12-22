@@ -5,8 +5,8 @@
 1. cPanel: create the subdomain `orba.pantic.rs` (document root = the `public` folder), an empty MariaDB database and a user with all privileges on it. Select PHP 8.5 in MultiPHP and click Apply.
 2. Upload the package (all folders next to `public/`). Copy `config/config.example.php` to `config/config.php` and fill in database, `secret` (long random), `smtp`, `super_admin_emails` (your e-mail) and `setup_token` (20+ random characters). Never send these values in chat.
 3. Open `https://orba.pantic.rs/system/migrations?token=<setup_token>` → tick the backup box → *Apply migrations*.
-4. Upload the PROCURA dump to `storage/import/` (File Manager). Open `/system/import?token=<setup_token>` → preview → compare counts → type `UVOZ`.
-5. Sign in with your existing PROCURA account. Remove `setup_token` from `config.php`.
+4. On this installation the data was moved on 14 Dec 2026 (see MIGRATION-PLAN). The import no longer exists; the first organisation and administrator for a new, empty installation are not built yet (see ARCHITECTURE-REVIEW).
+5. Sign in with your existing account. Remove `setup_token` from `config.php`.
 6. Sign in → *System → Test e-mail* → *Send test e-mail*. It sends to your own address using the `smtp` block of `config.php` and shows the exact error if it fails (e.g. a certificate that does not match the `host` name).
 7. cPanel → Cron Jobs: every 15 minutes `php <path>/tools/cron.php` (use the path cPanel shows; do not guess it). cPanel may run the CGI PHP binary: the script accepts both CLI and CGI and writes `php=<version>/<sapi>` into each log line, so `storage/cron.log` also shows which PHP runs.
 
@@ -22,20 +22,20 @@ Upload the changed files over the same paths (File Manager → Upload → Extrac
 
 ## Update 4: quick product search (no migration)
 1. Upload the changed files (File Manager → Upload → Extract). New menu item: *Quick search*.
-2. **Pictures:** the database only holds the file name (`products.image_path`); the images themselves were not imported. To show thumbnails, copy the contents of PROCURA's `storage/product-images/` into ORBA's `storage/product-images/` (outside the public directory; same file names). Without it the search still works and shows an empty frame instead of a picture. ORBA makes the small copies (96 px) itself in `storage/cache/` (needs the PHP GD extension; without it the original is shown).
+2. **Pictures:** the database only holds the file name (`products.image_path`); the images themselves were not imported. To show thumbnails, copy the contents of the earlier application's product-image folder into ORBA's `storage/product-images/` (outside the public directory; same file names). Without it the search still works and shows an empty frame instead of a picture. ORBA makes the small copies (96 px) itself in `storage/cache/` (needs the PHP GD extension; without it the original is shown).
 3. Check: *Quick search* → type two letters of a known product.
 
 ## Update 5: roles (needs migration 0005)
 Upload the changed files (File Manager → Upload → Extract), then as Super Admin → *System* → backup → *Apply migrations* (0005 adds the roles Konobar, Desk and Higijeničar with the permissions of `employee`; assigns them to nobody and changes nothing existing). New menu item *Roles* (visible only to holders of `roles.manage`). First action: *Roles → New role* → name "Management" → choose permissions (or *Copy* on `location_manager` and adjust) → *Create role*; then assign it to users on the *Users* page. See `docs/en/ROLES.md`.
 
 ## Update 6: needs, ordering, receiving (needs migration 0006)
-Upload the changed files, then as Super Admin → *System* → backup → *Apply migrations* (0006 makes the requested quantity optional, adds `suppliers.fulfilment_mode` and the table `requisition_modes`; existing data is untouched). New menu items *Needs*, *Ordering* (with a count of what waits), *Receiving* and *Settings*; each shows only to holders of the matching permission (`requisition.create`/`requisition.view_own`, `purchase_order.manage`, `delivery.receive`, `organization.manage`). Nothing in PROCURA data is changed except: choosing a supplier on a need may add one `product_suppliers` link (only when the box is ticked). Pickup suppliers: set in *Suppliers* (Update 7).
+Upload the changed files, then as Super Admin → *System* → backup → *Apply migrations* (0006 makes the requested quantity optional, adds `suppliers.fulfilment_mode` and the table `requisition_modes`; existing data is untouched). New menu items *Needs*, *Ordering* (with a count of what waits), *Receiving* and *Settings*; each shows only to holders of the matching permission (`requisition.create`/`requisition.view_own`, `purchase_order.manage`, `delivery.receive`, `organization.manage`). Nothing in the existing data is changed except: choosing a supplier on a need may add one `product_suppliers` link (only when the box is ticked). Pickup suppliers: set in *Suppliers* (Update 7).
 
 ## Update 7: suppliers and merging duplicates (needs migration 0007)
 Upload the changed files, then as Super Admin → backup → *Apply migrations* (0007 adds the table `supplier_merges`). New menu item *Suppliers* (holders of `supplier.manage`): edit name, PIB and fulfilment (delivery / pickup), merge two suppliers, and the button *Apply confirmed merges* (the 7 pairs confirmed on 11 Dec 2026; safe to press twice). A merged supplier is deactivated, not deleted; its product links, orders and needs move to the kept one; import history rows are untouched.
 
 ## Update 8: cut-over rehearsal (no migration)
-Upload the changed files. As Super Admin: export a fresh dump from PROCURA (phpMyAdmin → Export, SQL, with column names), upload it to `storage/import/`, then menu *Compare with PROCURA* → choose the file → *Compare*. The screen only reads: it loads the dump into temporary copies and shows what is new, changed, or only in ORBA. It can be repeated as often as needed.
+Cut-over rehearsal (the compare screen). Removed in update 23.
 
 ## Update 9: role catalogue (needs migration 0008)
 Upload the changed files, then as Super Admin → backup → *Apply migrations* (0008 adds `roles.restricts_catalog` and the table `product_roles`; all roles stay unrestricted). New: *Roles → Role catalogue* per role: tick "Restrict this role" and the products it may see (for the hygienist role, the hygiene products). Nothing changes for anyone until a role is marked restricted *and* assigned. Test with a user who has only that role.
@@ -74,7 +74,7 @@ Upload the changed files, then as Super Admin → backup → *Apply migrations* 
 Upload the changed files. New menu item *Shopping list* (for roles with `purchase_order.manage`): print it, share it from the phone or copy it. Ticking an item does not record receipt; that stays on *Receiving*.
 
 ## Update 21: import of the active-needs chain and deleting test needs (no migration)
-Upload the changed files. *System → Import from PROCURA* now runs a rehearsal and imports only the chain of active needs (nothing else is imported). New: *Delete test needs in ORBA* (irreversible, asks for a backup and the word OBRISI; it switches itself off as soon as the import has run). Order on cut-over day: ORBA database backup, delete test needs, PROCURA dump into `storage/import`, rehearsal, import.
+Import of the active-needs chain and deleting test needs; performed on 14 Dec 2026. Removed in update 23.
 
 ## Update 22: receiving on the phone, supplier details, product link (migration 0012)
 Upload the changed files, then as Super Admin → backup → *Apply migrations* (0012: optional supplier fields). *Receiving*: on a phone each line is its own block, so the *Note* field is always on screen; after a rejected entry you return to the same shipment with the delivery-note number, quantities and notes kept (the photo has to be chosen again). *Suppliers*: the form has contact person, address, registration number, ordering days and cut-off time, delivery lead time, minimum order value, how the order is sent, payment terms and a note; everything is optional and for now only a reminder (ORBA does not check it when ordering). *Products*: the name is a plain-text link, *External link ↗* stands beside the category when a URL is entered, and the product page shows the URL as a site name with an *Edit* button.

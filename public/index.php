@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 use Orba\Core\{Auth, Config, Csrf, Db, I18n, Session};
 use Orba\Http\{AccountController, ApprovalController, CatalogController, NeedController, NeedSettingsController, OrderController, ProductController, ReceivingController, ReportController, RoleController, Router, SupplierController, UserController, View};
-use Orba\Infra\{MailProbe, Migrator, NeedsReset, ProcuraActiveChain, ProcuraCompare, ProcuraImporter};
+use Orba\Infra\{MailProbe, Migrator};
 
 $root = dirname(__DIR__);
 spl_autoload_register(static function (string $class) use ($root): void {
@@ -158,60 +158,6 @@ $r->post('/system/mail', static function () use ($requireAdmin, $requirePost, $s
     if ($res['ok']) { Session::flash('done', t('mail.sent', ['to' => $u['email']])); }
     else { Session::flash('error', t('mail.failed', ['reason' => $res['error'] === 'not_configured' ? t('mail.not_configured') : $res['error']])); }
     View::redirect('/system/mail');
-});
-
-$importDir = $root . '/storage/import';
-$dumps = static function () use ($importDir): array { $f = glob($importDir . '/*.sql') ?: []; sort($f); return array_map('basename', $f); };
-$pickDump = static function () use ($dumps, $importDir): ?string {
-    $n = basename((string)($_POST['file'] ?? $_GET['file'] ?? ''));
-    return in_array($n, $dumps(), true) ? $importDir . '/' . $n : null;
-};
-$r->get('/system/import', static function () use ($requireLogin, $dumps, $pickDump, $requireSystem): void {
-    $requireSystem();
-    $report = null; $error = null; $file = $pickDump();
-    if ($file !== null) {
-        try { $report = (new ProcuraActiveChain(Db::pdo()))->analyze($file); } catch (Throwable $e) { $error = $e->getMessage(); }
-    }
-    View::render('system/import', ['files' => $dumps(), 'selected' => $file ? basename($file) : null, 'report' => $report, 'error' => $error ?? Session::flash('error'), 'done' => Session::flash('done'), 'active' => 'system']);
-});
-$r->get('/system/compare', static function () use ($dumps, $pickDump, $requireSystem): void {
-    $requireSystem();
-    $report = null; $error = null; $file = $pickDump();
-    if ($file !== null) {
-        try { $report = (new ProcuraCompare(Db::pdo()))->compare($file); } catch (Throwable $e) { $error = $e->getMessage(); }
-    }
-    View::render('system/compare', ['files' => $dumps(), 'selected' => $file ? basename($file) : null, 'report' => $report, 'error' => $error, 'active' => 'system']);
-});
-$r->post('/system/import', static function () use ($requireLogin, $requirePost, $pickDump, $requireSystem): void {
-    $requireSystem(); $requirePost();
-    $file = $pickDump();
-    if ($file === null || ($_POST['confirm_backup'] ?? '') !== '1' || trim((string)($_POST['confirm_word'] ?? '')) !== 'UVOZ') {
-        Session::flash('error', t('import.confirm_required')); View::redirect('/system/import');
-    }
-    try {
-        $u = Auth::user();
-        $rep = (new ProcuraActiveChain(Db::pdo()))->run($file, $u['membership_id'] ?? null, $_SERVER['REMOTE_ADDR'] ?? null, (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
-        $i = $rep['imported'];
-        Session::flash('done', t('chain.done', ['r' => $i['requisitions'], 'i' => $i['requisition_items'], 'p' => $i['purchase_orders'], 'd' => $i['deliveries']]));
-    } catch (Throwable $e) { Session::flash('error', $e->getMessage()); }
-    View::redirect('/system/import');
-});
-$r->get('/system/reset-needs', static function () use ($requireSystem): void {
-    $requireSystem();
-    $reset = new NeedsReset(Db::pdo());
-    View::render('system/reset_needs', ['preview' => $reset->preview(), 'blocked' => $reset->blocked(), 'error' => Session::flash('error'), 'done' => Session::flash('done'), 'active' => 'system']);
-});
-$r->post('/system/reset-needs', static function () use ($requireSystem, $requirePost, $root): void {
-    $requireSystem(); $requirePost();
-    if (($_POST['confirm_backup'] ?? '') !== '1' || trim((string)($_POST['confirm_word'] ?? '')) !== 'OBRISI') {
-        Session::flash('error', t('chain.reset_confirm_required')); View::redirect('/system/reset-needs');
-    }
-    try {
-        $u = Auth::user();
-        $d = (new NeedsReset(Db::pdo(), $root . '/storage'))->run($u['membership_id'] ?? null, $_SERVER['REMOTE_ADDR'] ?? null, (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
-        Session::flash('done', t('chain.reset_done', ['r' => $d['requisitions'], 'i' => $d['requisition_items'], 'p' => $d['purchase_orders'], 'd' => $d['deliveries']]));
-    } catch (Throwable $e) { Session::flash('error', $e->getMessage()); }
-    View::redirect('/system/reset-needs');
 });
 
 $r->dispatch($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI'] ?? '/');

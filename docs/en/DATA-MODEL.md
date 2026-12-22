@@ -2,7 +2,7 @@
 
 [Srpski](../sr/DATA-MODEL.md) · Status: **implemented** (migrations 0001–0011 in the repository; 0001–0007 are applied in the owner's production database, later ones are applied by him with each update)
 
-## Baseline = PROCURA schema (migration 0001)
+## Baseline schema (migration 0001, `0001_baseline_procura.sql` — historical file name)
 34 tables (+ `schema_migrations`, owned by the Migrator), CHAR(36) UUID keys, multi-tenant (`organization_id`). Groups:
 - Access: `users`, `organizations`, `memberships`, `roles`, `permissions`, `role_permissions`, `membership_roles`, `membership_permissions`, `membership_location_access`, `locations`, `login_attempts`, `organization_password_policies`.
 - Catalog: `products`, `product_categories`, `product_search_aliases`, `units_of_measure`, `catalog_import_batches`, `catalog_import_rows`.
@@ -12,7 +12,7 @@
 - System: `audit_logs`, `schema_migrations`.
 
 ## Additions (first ORBA migrations, all additive)
-ORBA numbering starts at 0001 (baseline). `schema_migrations` is owned by the Migrator, so no repair migration is needed; the PROCURA rows of that table are **not** imported.
+ORBA numbering starts at 0001 (baseline). `schema_migrations` is owned by the Migrator, so no repair migration is needed; the rows of the former system are not part of it.
 
 | Migration | Change |
 |---|---|
