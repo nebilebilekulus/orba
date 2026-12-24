@@ -16,6 +16,7 @@ final class Ordering
     public function __construct(private PDO $pdo)
     {
         class_exists(UserAdmin::class);
+        class_exists(ItemNotes::class) || require_once __DIR__ . '/ItemNotes.php';
         $this->needs = new Needs($pdo);
     }
 
@@ -40,7 +41,7 @@ final class Ordering
      */
     public function worklist(string $orgId, ?array $locationIds): array
     {
-        $sql = "SELECT ri.id AS item_id, ri.product_id, ri.requested_quantity AS qty, ri.selected_supplier_id, ri.hold_reason_code, ri.hold_note, ri.note, ri.stock_level, pa.minimum_stock, pa.standard_quantity, r.requested_at,
+        $sql = "SELECT ri.id AS item_id, ri.product_id, ri.unit_id, ri.requested_quantity AS qty, ri.selected_supplier_id, ri.hold_reason_code, ri.hold_note, ri.note, ri.stock_level, pa.minimum_stock, pa.standard_quantity, r.requested_at,
                        p.name AS product, p.base_unit_id, u.symbol AS unit, l.name AS location, us.full_name AS requester
                   FROM requisition_items ri JOIN requisitions r ON r.id = ri.requisition_id AND r.organization_id = ri.organization_id
                   JOIN products p ON p.id = ri.product_id JOIN units_of_measure u ON u.id = ri.unit_id JOIN locations l ON l.id = r.location_id
@@ -70,6 +71,7 @@ final class Ordering
         $suppliers = [];
         foreach ($sup->fetchAll(PDO::FETCH_ASSOC) as $s) { $suppliers[$s['id']] = $s; }
 
+        $notes = (new ItemNotes($this->pdo))->forItems($orgId, array_column($rows, 'item_id'));
         $groups = []; $held = [];
         foreach ($rows as $r) {
             if ($r['hold_reason_code'] !== null) { $held[] = $r; continue; }
@@ -80,9 +82,9 @@ final class Ordering
             elseif (count($ch) === 1) { $sid = $ch[0]['id']; }
             $key = $sid ?? '';
             $groups[$key] ??= ['supplier' => $sid === null ? null : ['id' => $sid, 'name' => $suppliers[$sid]['name'], 'mode' => $suppliers[$sid]['fulfilment_mode']], 'products' => []];
-            $p =& $groups[$key]['products'][$r['product_id']];
+            $p =& $groups[$key]['products'][$r['product_id'] . '|' . $r['unit_id']]; // one row per product and unit: a corrected unit must not be summed with another
             $p ??= ['product_id' => $r['product_id'], 'name' => $r['product'], 'unit' => $r['unit'], 'lines' => [], 'total' => 0.0, 'missing' => 0, 'choices' => $ch];
-            $p['lines'][] = ['item_id' => $r['item_id'], 'location' => $r['location'], 'requester' => $r['requester'], 'at' => $r['requested_at'], 'qty' => $r['qty'], 'note' => $r['note'], 'level' => $r['stock_level'], 'expected' => Needs::expected($r['minimum_stock'], $r['standard_quantity'], $r['stock_level'])];
+            $p['lines'][] = ['item_id' => $r['item_id'], 'location' => $r['location'], 'requester' => $r['requester'], 'at' => $r['requested_at'], 'qty' => $r['qty'], 'note' => $r['note'], 'notes' => $notes[$r['item_id']] ?? [], 'unit' => $r['unit'], 'level' => $r['stock_level'], 'expected' => Needs::expected($r['minimum_stock'], $r['standard_quantity'], $r['stock_level'])];
             $p['minimum'] = $r['minimum_stock']; $p['standard'] = $r['standard_quantity'];
             if ($r['qty'] === null) { $p['missing']++; } else { $p['total'] += (float)$r['qty']; }
             unset($p);
@@ -171,6 +173,35 @@ final class Ordering
             $this->pdo->commit();
         } catch (\Throwable $e) { $this->pdo->rollBack(); throw $e; }
         return ['id' => $poId, 'number' => $number, 'items' => count($items)];
+    }
+
+    /**
+     * IN-04: the procurement side corrects the quantity and/or unit of a need that still waits to be ordered (e.g. "1 g" of a 500 g pack becomes "1 kom").
+     * The change is written to the status history and as an automatic note, so the trail shows who changed what.
+     */
+    public function correct(string $orgId, string $actor, string $itemId, string $quantity, string $unitId): void
+    {
+        $qty = Needs::quantity($quantity, true);
+        $this->pdo->beginTransaction();
+        try {
+            $st = $this->pdo->prepare("SELECT ri.status, ri.requested_quantity, ri.unit_id, u.symbol FROM requisition_items ri JOIN units_of_measure u ON u.id = ri.unit_id WHERE ri.id = ? AND ri.organization_id = ? FOR UPDATE");
+            $st->execute([$itemId, $orgId]);
+            $it = $st->fetch(PDO::FETCH_ASSOC);
+            if ($it === false || $it['status'] !== 'requested') { throw new UserInputException(['ordering.error_changed']); }
+            $un = $this->pdo->prepare('SELECT symbol FROM units_of_measure WHERE id = ?');
+            $un->execute([$unitId]);
+            $newSym = $un->fetchColumn();
+            if ($newSym === false) { throw new UserInputException(['ordering.error_unit']); }
+            $old = ($it['requested_quantity'] === null ? '–' : (string)(float)$it['requested_quantity']) . ' ' . $it['symbol'];
+            $new = (string)(float)$qty . ' ' . $newSym;
+            if ($old !== $new) {
+                $this->pdo->prepare('UPDATE requisition_items SET requested_quantity = ?, unit_id = ?, updated_at = NOW() WHERE id = ?')->execute([$qty, $unitId, $itemId]);
+                $text = $old . ' → ' . $new;
+                $this->needs->history($orgId, $itemId, 'requested', 'requested', 'corrected', $text, $actor);
+                (new ItemNotes($this->pdo))->add($orgId, $actor, $itemId, $text, false, 'correction');
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $e) { $this->pdo->rollBack(); throw $e; }
     }
 
     private function link(string $orgId, string $productId, string $supplierId): void

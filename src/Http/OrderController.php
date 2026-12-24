@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Orba\Http;
 
 use Orba\Core\{Auth, Csrf, Db, Session};
-use Orba\Infra\{LocationAccess, Needs, Ordering, UserInputException};
+use Orba\Infra\{ItemNotes, LocationAccess, Needs, Ordering, UserInputException};
 
 /** /orders: the procurement worklist, supplier choice, hold, "Order" (docs/en/REQUISITIONS.md R-06..R-08, R-17). */
 final class OrderController
@@ -24,7 +24,8 @@ final class OrderController
         $u = self::guard();
         $pdo = Db::pdo(); $org = $u['organization_id'];
         $sup = $pdo->prepare('SELECT id, name, fulfilment_mode FROM suppliers WHERE organization_id = ? AND is_active = 1 ORDER BY name'); $sup->execute([$org]);
-        View::render('ordering/index', ['w' => (new Ordering($pdo))->worklist($org, self::scope($u)), 'suppliers' => $sup->fetchAll(\PDO::FETCH_ASSOC), 'reasons' => Needs::HOLD_REASONS, 'canPricing' => Auth::can('pricing.manage'),
+        $units = $pdo->query('SELECT id, symbol FROM units_of_measure ORDER BY symbol')->fetchAll(\PDO::FETCH_ASSOC);
+        View::render('ordering/index', ['units' => $units, 'w' => (new Ordering($pdo))->worklist($org, self::scope($u)), 'suppliers' => $sup->fetchAll(\PDO::FETCH_ASSOC), 'reasons' => Needs::HOLD_REASONS, 'canPricing' => Auth::can('pricing.manage'),
             'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'orders']);
     }
 
@@ -61,6 +62,47 @@ final class OrderController
         foreach ((array)($_POST['qty'] ?? []) as $id => $v) { if (is_scalar($v)) { $q[(string)$id] = (string)$v; } }
         try { $r = (new Ordering(Db::pdo()))->placeOrder($u['organization_id'], $u['membership_id'], (string)($_POST['supplier_id'] ?? ''), $q); Session::flash('done', t('ordering.placed', ['number' => $r['number'], 'n' => $r['items']])); }
         catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/orders');
+    }
+
+    /** The item must belong to this organisation and, for members limited to some locations, to one of theirs. */
+    private static function inScope(array $u, string $itemId): bool
+    {
+        $loc = (new ItemNotes(Db::pdo()))->locationOf($u['organization_id'], $itemId);
+        if ($loc === null) { return false; }
+        $scope = self::scope($u);
+        return $scope === null || in_array($loc, $scope, true);
+    }
+
+    public static function note(): void
+    {
+        $u = self::guard(true);
+        $item = (string)($_POST['item_id'] ?? '');
+        try {
+            if (!self::inScope($u, $item)) { throw new UserInputException(['ordering.error_changed']); }
+            (new ItemNotes(Db::pdo()))->add($u['organization_id'], $u['membership_id'], $item, (string)($_POST['body'] ?? ''), !empty($_POST['for_discussion']));
+            Session::flash('done', t('ordering.note_added'));
+        } catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/orders');
+    }
+
+    public static function noteResolve(): void
+    {
+        $u = self::guard(true);
+        try { (new ItemNotes(Db::pdo()))->resolve($u['organization_id'], $u['membership_id'], (string)($_POST['note_id'] ?? '')); Session::flash('done', t('ordering.note_resolved')); }
+        catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/orders');
+    }
+
+    public static function correct(): void
+    {
+        $u = self::guard(true);
+        $item = (string)($_POST['item_id'] ?? '');
+        try {
+            if (!self::inScope($u, $item)) { throw new UserInputException(['ordering.error_changed']); }
+            (new Ordering(Db::pdo()))->correct($u['organization_id'], $u['membership_id'], $item, (string)($_POST['qty'] ?? ''), (string)($_POST['unit_id'] ?? ''));
+            Session::flash('done', t('ordering.corrected'));
+        } catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
         View::redirect('/orders');
     }
 }

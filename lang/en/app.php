@@ -7,4 +7,5 @@ return [
     'app.forbidden' => 'You do not have access to this page.',
     'app.translation_draft' => 'This translation is a working draft; please report mistakes.',
     'app.skip' => 'Skip to content',
+    'app.db_outdated' => 'The database is older than the files. Super Admin: System → migrations, after a database backup.',
 ];
