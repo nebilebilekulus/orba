@@ -102,6 +102,9 @@ $r->get('/shopping', static fn() => OrderController::shopping());
 $r->post('/orders/supplier', static fn() => OrderController::supplier());
 $r->post('/orders/hold', static fn() => OrderController::hold());
 $r->post('/orders/place', static fn() => OrderController::place());
+$r->post('/orders/note', static fn() => OrderController::note());
+$r->post('/orders/note/resolve', static fn() => OrderController::noteResolve());
+$r->post('/orders/correct', static fn() => OrderController::correct());
 $r->get('/receiving', static fn() => ReceivingController::index());
 $r->post('/receiving/delivery/{id}/photo', static fn(array $p) => ReceivingController::addPhoto($p));
 $r->post('/receiving/{id}', static fn(array $p) => ReceivingController::receive($p));
@@ -164,4 +167,11 @@ $r->post('/system/mail', static function () use ($requireAdmin, $requirePost, $s
     View::redirect('/system/mail');
 });
 
-$r->dispatch($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI'] ?? '/');
+// A missing table or column means the files are newer than the database: say so instead of a bare HTTP 500 (the fix is Super Admin → System → migrations).
+try { $r->dispatch($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI'] ?? '/'); }
+catch (PDOException $e) {
+    if (!in_array((string)$e->getCode(), ['42S02', '42S22'], true)) { throw $e; }
+    error_log('ORBA database out of date: ' . $e->getMessage());
+    http_response_code(503);
+    exit('<!doctype html><meta charset="utf-8"><title>ORBA</title><p style="font:16px system-ui;max-width:40em;margin:3em auto">' . htmlspecialchars(t('app.db_outdated'), ENT_QUOTES, 'UTF-8') . '</p>');
+}

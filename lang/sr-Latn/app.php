@@ -7,4 +7,5 @@ return [
     'app.forbidden' => 'Nemate pristup ovoj stranici.',
     'app.translation_draft' => 'Ovaj prevod je radna verzija; prijavite greške.',
     'app.skip' => 'Preskoči na sadržaj',
+    'app.db_outdated' => 'Baza podataka nije ažurirana uz nove fajlove. Super Admin: Sistem → migracije, uz prethodni backup baze.',
 ];

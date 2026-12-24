@@ -11,9 +11,9 @@
 <?php foreach ($g['products'] as $p): foreach ($p['lines'] as $i => $l): ?>
 <tr><?php if (!$g['supplier']): ?><td><input type="checkbox" name="items[]" value="<?= e($l['item_id']) ?>" aria-label="<?= e($p['name']) ?>"></td><?php endif; ?>
 <td><?= $i === 0 ? '<strong>' . e($p['name']) . '</strong>' . ($canPricing && ($p['minimum'] !== null || $p['standard'] !== null) ? '<br><small class="muted">' . e(t('ordering.min_std', ['min' => $p['minimum'] === null ? '–' : (float)$p['minimum'], 'std' => $p['standard'] === null ? '–' : (float)$p['standard']])) . '</small>' : '') : '' ?></td>
-<td><?= e($l['location']) ?><br><small class="muted"><?= e($l['requester']) ?> · <?= e(date('d.m. H:i', strtotime($l['at']))) ?></small><?= $l['note'] ? '<br><small>' . e($l['note']) . '</small>' : '' ?></td>
-<td><?= $l['qty'] === null ? '–' : e((string)(float)$l['qty']) . ' ' . e($p['unit']) ?><?= $l['level'] ? ' <span class="stock-level ' . e($l['level']) . '">' . e(t('needs.level_' . $l['level'])) . '</span>' : '' ?></td>
-<?php if ($g['supplier']): ?><td><input name="qty[<?= e($l['item_id']) ?>]" type="text" inputmode="decimal" size="6" required value="<?= $l['qty'] !== null ? e((string)(float)$l['qty']) : ($l['expected'] !== null ? e((string)$l['expected']) : '') ?>" data-expected="<?= $l['expected'] === null ? '' : e((string)$l['expected']) ?>" placeholder="<?= e($p['unit']) ?>" aria-label="<?= e($p['name']) ?>">
+<td><?= e($l['location']) ?><br><small class="muted"><?= e($l['requester']) ?> · <?= e(date('d.m. H:i', strtotime($l['at']))) ?></small><?= $l['note'] ? '<br><small>' . e($l['note']) . '</small>' : '' ?><?php $open = 0; foreach ($l['notes'] as $nt) { if ($nt['for_discussion'] && $nt['resolved_at'] === null) { $open++; } } if ($l['notes'] !== []): ?><br><span class="pill <?= $open ? 'pill-soon' : 'pill-missing' ?>"><?= e($open ? t('ordering.pill_discuss') : t('ordering.notes_n', ['n' => count($l['notes'])])) ?></span><?php endif; ?></td>
+<td><?= $l['qty'] === null ? '–' : e((string)(float)$l['qty']) . ' ' . e($l['unit']) ?><?= $l['level'] ? ' <span class="stock-level ' . e($l['level']) . '">' . e(t('needs.level_' . $l['level'])) . '</span>' : '' ?></td>
+<?php if ($g['supplier']): ?><td><input name="qty[<?= e($l['item_id']) ?>]" type="text" inputmode="decimal" size="6" required value="<?= $l['qty'] !== null ? e((string)(float)$l['qty']) : ($l['expected'] !== null ? e((string)$l['expected']) : '') ?>" data-expected="<?= $l['expected'] === null ? '' : e((string)$l['expected']) ?>" placeholder="<?= e($l['unit']) ?>" aria-label="<?= e($p['name']) ?>">
 <small class="order-warn" hidden><?= e(t('ordering.qty_warn')) ?></small></td><?php endif; ?></tr>
 <?php endforeach; endforeach; ?></tbody></table></div>
 <?php if ($g['supplier']): ?><button class="btn" type="submit"><?= e(t('ordering.order')) ?></button><?php endif; ?>
@@ -22,6 +22,21 @@
 <label class="check"><input type="checkbox" name="create_link" value="1"> <?= e(t('ordering.create_link')) ?></label>
 <button class="btn" type="submit"><?= e(t('ordering.assign')) ?></button><?php endif; ?>
 </form>
+<?php $anyOpen = false; foreach ($g['products'] as $p) foreach ($p['lines'] as $l) foreach ($l['notes'] as $nt) { if ($nt['for_discussion'] && $nt['resolved_at'] === null) { $anyOpen = true; } } ?>
+<details class="card-sub"<?= $anyOpen ? ' open' : '' ?>><summary><?= e(t('ordering.notes_title')) ?></summary>
+<?php foreach ($g['products'] as $p): foreach ($p['lines'] as $l): ?>
+<div class="note-line"><strong><?= e($p['name']) ?></strong> · <?= e($l['location']) ?> · <?= e($l['requester']) ?> · <?= $l['qty'] === null ? '–' : e((string)(float)$l['qty']) . ' ' . e($l['unit']) ?>
+<?php if ($l['notes'] !== []): ?><ul class="notes"><?php foreach ($l['notes'] as $nt): ?><li><?= e($nt['body']) ?> <small class="muted">· <?= e((string)$nt['who']) ?> · <?= e(date('d.m. H:i', strtotime($nt['created_at']))) ?></small>
+<?php if ($nt['for_discussion'] && $nt['resolved_at'] === null): ?><span class="pill pill-soon"><?= e(t('ordering.pill_discuss')) ?></span>
+<form method="post" action="/orders/note/resolve" class="inline"><?= csrf_field() ?><input type="hidden" name="note_id" value="<?= e($nt['id']) ?>"><button class="btn secondary" type="submit"><?= e(t('ordering.note_resolve')) ?></button></form><?php endif; ?></li><?php endforeach; ?></ul><?php endif; ?>
+<form method="post" action="/orders/note" class="inline"><?= csrf_field() ?><input type="hidden" name="item_id" value="<?= e($l['item_id']) ?>">
+<input name="body" type="text" maxlength="500" required placeholder="<?= e(t('ordering.note_placeholder')) ?>" aria-label="<?= e(t('ordering.note_placeholder')) ?>">
+<label class="check"><input type="checkbox" name="for_discussion" value="1"> <?= e(t('ordering.note_discuss')) ?></label><button class="btn secondary" type="submit"><?= e(t('ordering.note_save')) ?></button></form>
+<form method="post" action="/orders/correct" class="inline"><?= csrf_field() ?><input type="hidden" name="item_id" value="<?= e($l['item_id']) ?>">
+<label><?= e(t('ordering.correct')) ?> <input name="qty" type="text" inputmode="decimal" size="5" required value="<?= $l['qty'] === null ? '' : e((string)(float)$l['qty']) ?>"></label>
+<select name="unit_id" aria-label="<?= e(t('ordering.correct_unit')) ?>"><?php foreach ($units as $un): ?><option value="<?= e($un['id']) ?>"<?= $un['symbol'] === $l['unit'] ? ' selected' : '' ?>><?= e($un['symbol']) ?></option><?php endforeach; ?></select>
+<button class="btn secondary" type="submit"><?= e(t('ordering.correct_btn')) ?></button></form></div>
+<?php endforeach; endforeach; ?></details>
 <?php if ($g['supplier']): foreach ($g['products'] as $p): if (count($p['choices']) > 1 || $p['choices'] === []): ?>
 <form method="post" action="/orders/supplier" class="inline"><?= csrf_field() ?>
 <?php foreach ($p['lines'] as $l): ?><input type="hidden" name="items[]" value="<?= e($l['item_id']) ?>"><?php endforeach; ?>
