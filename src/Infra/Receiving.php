@@ -27,12 +27,17 @@ final class Receiving
      */
     public function openOrders(string $orgId, ?array $locationIds): array
     {
-        $st = $this->pdo->prepare("SELECT po.id, po.order_number, po.ordered_at, s.name AS supplier, s.fulfilment_mode AS mode FROM purchase_orders po JOIN suppliers s ON s.id = po.supplier_id AND s.organization_id = po.organization_id
+        $st = $this->pdo->prepare("SELECT po.id, po.order_number, po.ordered_at, po.location_id, po.delivery_location_id, DATEDIFF(NOW(), po.ordered_at) AS age_days, s.lead_days_max AS lead_max, s.name AS supplier, s.fulfilment_mode AS mode,
+                                           COALESCE(dl.name, l0.name) AS home_location FROM purchase_orders po JOIN suppliers s ON s.id = po.supplier_id AND s.organization_id = po.organization_id
+                                    LEFT JOIN locations l0 ON l0.id = po.location_id LEFT JOIN locations dl ON dl.id = po.delivery_location_id
                                     WHERE po.organization_id = ? AND po.status = 'ordered' ORDER BY po.ordered_at, po.order_number");
         $st->execute([$orgId]);
         $out = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $po) {
             $po['lines'] = $this->lines($orgId, $po['id']);
+            $po['age_days'] = (int)$po['age_days'];
+            $po['late'] = $po['age_days'] > ($po['lead_max'] !== null ? (int)$po['lead_max'] : 7); // past the supplier's longest delivery time (7 days when none is set)
+            $po['receive_at'] = $po['delivery_location_id'] ?? $po['location_id']; // where the goods arrive; NULL on orders from before update 25 (they may mix locations)
             $locs = $this->pdo->prepare('SELECT DISTINCT l.id, l.name FROM purchase_order_items poi JOIN purchase_order_allocations a ON a.purchase_order_item_id = poi.id
                                           JOIN requisition_items ri ON ri.id = a.requisition_item_id JOIN requisitions r ON r.id = ri.requisition_id JOIN locations l ON l.id = r.location_id
                                          WHERE poi.purchase_order_id = ? AND poi.organization_id = ? ORDER BY l.name');
@@ -167,5 +172,40 @@ final class Receiving
             $this->pdo->commit();
         } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
         return ['delivery_id' => $delId, 'closed' => $closed, 'duplicate' => false, 'photos' => count($photos)];
+    }
+
+    /**
+     * Closes an order whose goods never arrived (or whose arrival nobody recorded): every open line is closed with the note as the reason.
+     * Needs that received nothing become cancelled, needs that already got something stay received; history keeps the note.
+     * Nothing is deleted. Only for procurement (the caller checks the right).
+     * @param list<string> $allowedLocations
+     */
+    public function closeUnreceived(string $orgId, string $actor, string $poId, string $locationId, string $note, array $allowedLocations): void
+    {
+        $note = trim($note);
+        if ($note === '') { throw new UserInputException(['receiving.error_note']); }
+        $zero = []; $notes = [];
+        foreach ($this->lines($orgId, $poId) as $l) { if ((float)$l['remaining'] > self::EPS) { $zero[$l['id']] = '0'; $notes[$l['id']] = $note; } }
+        $this->receive($orgId, $actor, $poId, $locationId, null, $zero, $notes, true, $allowedLocations, bin2hex(random_bytes(12)), [], 'off', true);
+    }
+
+    /**
+     * Bulk version for old open orders: every order of the allowed locations that was placed at least $days days ago.
+     * @param list<string> $allowedLocations
+     * @return int number of orders closed
+     */
+    public function closeOlderThan(string $orgId, string $actor, int $days, string $note, ?array $scope, array $allowedLocations): int
+    {
+        if ($days < 1) { throw new UserInputException(['receiving.error_days']); }
+        $n = 0;
+        foreach ($this->openOrders($orgId, $scope) as $po) {
+            if ($po['age_days'] < $days) { continue; }
+            $loc = $po['receive_at'] ?? null;
+            if ($loc === null || !in_array($loc, $allowedLocations, true)) { $loc = null; foreach ($po['locations'] as $l) { if (in_array($l['id'], $allowedLocations, true)) { $loc = $l['id']; break; } } }
+            if ($loc === null) { continue; }
+            $this->closeUnreceived($orgId, $actor, $po['id'], $loc, $note, $allowedLocations);
+            $n++;
+        }
+        return $n;
     }
 }

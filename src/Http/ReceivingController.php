@@ -50,9 +50,44 @@ final class ReceivingController
         $locs = LocationAccess::named($pdo, $u['organization_id'], $u['membership_id']);
         $policies = [];
         foreach ($locs as $l) { $policies[$l['id']] = $ph->policy($u['organization_id'], $l['id']); }
-        View::render('receiving/index', ['orders' => (new Receiving($pdo))->openOrders($u['organization_id'], $scope), 'locations' => $locs, 'policies' => $policies,
+        $orders = (new Receiving($pdo))->openOrders($u['organization_id'], $scope);
+        $filter = (string)($_GET['location'] ?? '');
+        $chips = [];
+        foreach ($orders as $o) { if ($o['receive_at'] !== null) { $chips[$o['receive_at']] = $o['home_location']; } }
+        asort($chips);
+        if ($filter !== '') { $orders = array_values(array_filter($orders, static fn($o) => $o['receive_at'] === $filter)); }
+        View::render('receiving/index', ['orders' => $orders, 'chips' => $chips, 'filter' => $filter, 'locations' => $locs, 'policies' => $policies, 'canClose' => Auth::can('purchase_order.manage'),
             'recent' => $ph->recent($u['organization_id'], $scope), 'canPhoto' => Auth::can('delivery.receive'),
             'idem' => bin2hex(random_bytes(12)), 'oldInput' => self::takeOld(), 'done' => Session::flash('done'), 'warn' => Session::flash('warn'), 'error' => Session::flash('error'), 'active' => 'receiving']);
+    }
+
+    /** POST /receiving/{id}/close: goods never arrived; procurement closes the order with a reason. */
+    public static function closeOne(array $p): void
+    {
+        $u = self::guard(true);
+        if (!Auth::can('purchase_order.manage')) { http_response_code(403); exit(t('app.forbidden')); }
+        $pdo = Db::pdo(); $org = $u['organization_id'];
+        $allowed = LocationAccess::ids($pdo, $org, $u['membership_id']);
+        try {
+            $loc = (string)($_POST['location_id'] ?? '');
+            (new Receiving($pdo))->closeUnreceived($org, $u['membership_id'], (string)($p['id'] ?? ''), $loc, (string)($_POST['note'] ?? ''), $allowed);
+            Session::flash('done', t('receiving.closed_one'));
+        } catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/receiving');
+    }
+
+    /** POST /receiving/close-old: close every open order older than N days (procurement, with one reason for all). */
+    public static function closeOld(): void
+    {
+        $u = self::guard(true);
+        if (!Auth::can('purchase_order.manage')) { http_response_code(403); exit(t('app.forbidden')); }
+        $pdo = Db::pdo(); $org = $u['organization_id'];
+        $scope = Auth::isSuperAdmin() ? null : LocationAccess::ids($pdo, $org, $u['membership_id']);
+        try {
+            $n = (new Receiving($pdo))->closeOlderThan($org, $u['membership_id'], (int)($_POST['days'] ?? 0), (string)($_POST['note'] ?? ''), $scope, LocationAccess::ids($pdo, $org, $u['membership_id']));
+            Session::flash('done', t('receiving.closed_many', ['n' => $n]));
+        } catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/receiving');
     }
 
     public static function receive(array $p): void

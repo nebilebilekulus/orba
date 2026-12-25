@@ -2,7 +2,7 @@
 
 [Srpski](../sr/ROADMAP.md) · These are **proposals and plans**, not promises and not finished work. The owner sets the order.
 
-## Version 26: "Eye of God", procurement overview (proposed)
+## Version 27: "Eye of God", procurement overview (proposed)
 One overview of the critical points of procurement, visible by default only to the owner; access per role is configurable. Thresholds are configurable; proposal: 24 h from requisition without an order, and supplier lead time + 1 day. It shows: items waiting too long, items without a supplier, held items with reason and age, ordered but not received past the expected date, time from requisition to order per person and supplier, received less than ordered, cancelled, corrected. Depends on procurement actually recording orders in ORBA (PO-04); without that only receipt is measured.
 
 ## Internal delivery note (proposed, still to be elaborated)

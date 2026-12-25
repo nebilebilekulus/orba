@@ -160,3 +160,6 @@ table.expiry details.inline[open]{text-align:left}table.expiry details.inline fo
 @media print{.po-text{font-size:12pt}}
 .phase-requested,.phase-awaiting_approval{background:#fff3d6;color:#7a5200}.phase-ordered_pending_delivery,.phase-partially_delivered{background:#dfeeff;color:#0b4a8f}.phase-delivered{background:#dff5e6;color:#14602c}.phase-cancelled{background:#eee;color:#666}
 @media (max-width:640px){.page-head .actions{display:flex;flex-wrap:wrap;gap:.5rem}.page-head .actions .btn{flex:1 1 30%}}
+.loc-title{margin:1.2rem 0 .4rem}.rec-card>summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:.3rem .8rem;align-items:center;min-height:44px}
+.rec-card[open]>summary{margin-bottom:.4rem}.rec-recent{border-top:1px solid #eef1f5;padding:.6rem 0}
+.oline-panel label{display:flex;flex-direction:column;gap:.2rem}.oline-panel .exprow{display:flex;gap:.4rem;margin:.2rem 0}
