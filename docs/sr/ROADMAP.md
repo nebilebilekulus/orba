@@ -2,7 +2,7 @@
 
 [English](../en/ROADMAP.md) · Ovo su **predlozi i planovi**, ne obećanja ni urađen posao. Redosled određuje vlasnik.
 
-## Verzija 26: „Oko boga“, pregled nabavke (predloženo)
+## Verzija 27: „Oko boga“, pregled nabavke (predloženo)
 Jedan pregled sa kritičnim tačkama nabavke, podrazumevano vidljiv samo vlasniku; prava po ulozi se podešavaju. Pragovi se podešavaju; predlog: 24 h od trebovanja bez porudžbine, i rok isporuke dobavljača + 1 dan. Prikazuje: stavke koje predugo čekaju, stavke bez dobavljača, zadržane stavke sa razlogom i starošću, naručeno a nije primljeno posle očekivanog datuma, vreme od trebovanja do porudžbine po osobi i dobavljaču, primljeno manje od naručenog, otkazano, ispravljeno. Zavisi od toga da nabavka zaista evidentira porudžbine u ORBI (PO-04); bez toga meri se samo prijem.
 
 ## Interna otpremnica (predloženo, tek treba razraditi)
