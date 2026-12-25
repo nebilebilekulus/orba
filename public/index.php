@@ -108,6 +108,7 @@ $r->post('/orders/note', static fn() => OrderController::note());
 $r->post('/orders/note/resolve', static fn() => OrderController::noteResolve());
 $r->post('/orders/correct', static fn() => OrderController::correct());
 $r->get('/receiving', static fn() => ReceivingController::index());
+$r->post('/receiving/line/{id}/close', static fn(array $p) => ReceivingController::closeLine($p));
 $r->post('/receiving/close-old', static fn() => ReceivingController::closeOld());
 $r->post('/receiving/{id}/close', static fn(array $p) => ReceivingController::closeOne($p));
 $r->post('/receiving/delivery/{id}/photo', static fn(array $p) => ReceivingController::addPhoto($p));

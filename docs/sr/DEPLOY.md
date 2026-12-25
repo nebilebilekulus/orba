@@ -90,3 +90,6 @@ Otpremi izmenjene fajlove (zip sadrži sve izmene od ažuriranja 24), zatim kao 
 
 ## Ažuriranje 26: Prijem robe (bez migracije)
 Otpremi izmenjene fajlove (zip sadrži sve od ažuriranja 25), migracija nije potrebna. *Prijem robe*: porudžbine po lokaciji, zatvorene kartice sa starošću i oznakom „kasni“, jedna stavka u jednom redu (napomena i rok trajanja u „⋯“), potvrda pre zatvaranja ostatka. Za nabavku (`purchase_order.manage`): *Nije stiglo, zatvori* na porudžbini i *Zatvori stare porudžbine* grupno; otkazuju stavke koje nisu stigle, uz razlog, i ne mogu se poništiti. Stare stavke „Naručeno“ u produkciji zatvaraš ti: prvo proveri na licu mesta šta je stvarno stiglo, pa tek onda grupno zatvaranje.
+
+## Ažuriranje 27: Prijem robe, ko je tražio i zatvaranje stavke (bez migracije)
+Otpremi izmenjene fajlove (zip sadrži sve od ažuriranja 25), migracija nije potrebna. Na *Prijemu robe* uz svaku stavku piše ko je tražio. Svako sa pravom prijema na lokaciji može da zatvori pojedinačnu stavku sa „Nije stiglo“ (razlog obavezan); ne može se poništiti, a istorija čuva ko je zatvorio.

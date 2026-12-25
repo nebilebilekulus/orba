@@ -63,4 +63,9 @@ return [
     'receiving.closed_one' => 'The order was closed.',
     'receiving.closed_many' => 'Orders closed: {n}.',
     'receiving.error_days' => 'Choose the number of days.',
+    'receiving.requested_by' => 'requested by: {who}',
+    'receiving.line_reason' => 'Did not arrive (close only this item):',
+    'receiving.close_line' => 'Close item',
+    'receiving.close_line_confirm' => 'Close this item as not arrived? The need is cancelled and cannot be restored.',
+    'receiving.closed_line' => 'The item was closed.',
 ];

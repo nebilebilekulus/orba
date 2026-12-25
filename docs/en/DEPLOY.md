@@ -90,3 +90,6 @@ Upload the changed files (the zip contains every change since update 24), then a
 
 ## Update 26: Receiving (no migration)
 Upload the changed files (the zip contains everything since update 25); no migration is needed. *Receiving*: orders by location, closed cards with age and a "late" mark, one item per row (note and shelf-life dates in "⋯"), a confirmation before closing the remainder. For procurement (`purchase_order.manage`): *Did not arrive, close* on an order and *Close old orders* in bulk; they cancel the items that did not arrive, with a reason, and cannot be undone. You close the old "Ordered" items in production yourself: first check on the spot what really arrived, only then close in bulk.
+
+## Update 27: Receiving, who asked and closing an item (no migration)
+Upload the changed files (the zip contains everything since update 25); no migration is needed. On *Receiving* every item shows who asked for it. Anyone who may receive at the location can close a single item as "did not arrive" (reason mandatory); it cannot be undone, and the history keeps who closed it.

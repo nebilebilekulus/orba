@@ -63,4 +63,9 @@ return [
     'receiving.closed_one' => 'Porudžbina je zatvorena.',
     'receiving.closed_many' => 'Zatvoreno porudžbina: {n}.',
     'receiving.error_days' => 'Izaberite broj dana.',
+    'receiving.requested_by' => 'traži: {who}',
+    'receiving.line_reason' => 'Nije stiglo (zatvori samo ovu stavku):',
+    'receiving.close_line' => 'Zatvori stavku',
+    'receiving.close_line_confirm' => 'Zatvoriti ovu stavku kao nestiglu? Potreba se otkazuje i ne može se vratiti.',
+    'receiving.closed_line' => 'Stavka je zatvorena.',
 ];

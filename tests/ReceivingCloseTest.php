@@ -79,5 +79,30 @@ check('bulk close touches only the allowed location and only old orders', $n1 ==
 $n2 = $rc->closeOlderThan('o1', 'mB', 14, 'Stari prijem nije evidentiran', null, ['l1', 'l2']);
 check('then the other location', $n2 === 1 && $one('SELECT status FROM purchase_orders WHERE id = ?', [$oD]) === 'received' && $one('SELECT status FROM purchase_orders WHERE id = ?', [$oE]) === 'ordered');
 
+
+// ---- v27: who asked, and closing one line (anyone with access to the location)
+$e1 = $mk('l1', 'p1', '3'); $e2 = $mk('l1', 'p5', '1'); $e3 = $mk('l2', 'p1', '2');
+$pdo->exec("UPDATE requisition_items SET selected_supplier_id = 's1' WHERE id IN ('$e1','$e2','$e3')");
+$oF = $o->placeOrder('o1', 'mB', 's1', [$e1 => '3', $e2 => '1'])['id'];
+$oG = $o->placeOrder('o1', 'mB', 's1', [$e3 => '2'])['id'];
+$ln = []; foreach ($rc->lines('o1', $oF) as $l) { $ln[$l['product_id']] = $l; }
+check('each line says who asked and when', count($ln['p1']['requesters']) === 1 && $ln['p1']['requesters'][0]['name'] !== '' && $ln['p1']['requesters'][0]['at'] !== '' && $ln['p1']['closed'] === false);
+check('a reason is required for a line', err(fn() => $rc->closeLine('o1', 'mA', $ln['p1']['id'], ' ', ['l1'])) === ['receiving.error_note']);
+check('another location cannot close the line', err(fn() => $rc->closeLine('o1', 'mA', $ln['p1']['id'], 'nije stiglo', ['l2'])) === ['receiving.error_location']);
+check('unknown line', err(fn() => $rc->closeLine('o1', 'mA', 'nope', 'x', ['l1'])) === ['receiving.error_not_found']);
+$rc->closeLine('o1', 'mA', $ln['p1']['id'], 'Nije stigao prašak', ['l1']);
+check('the need of that line is cancelled, the other line is untouched', $one('SELECT status FROM requisition_items WHERE id = ?', [$e1]) === 'cancelled' && $one('SELECT status FROM requisition_items WHERE id = ?', [$e2]) === 'ordered_pending_delivery');
+check('the history names who closed it and why', (int)$one("SELECT COUNT(*) FROM requisition_status_history WHERE requisition_item_id = ? AND to_status = 'cancelled' AND reason_code = 'short_delivery' AND note = 'Nije stigao prašak' AND changed_by_membership_id = 'mA'", [$e1]) === 1);
+$ln = []; foreach ($rc->lines('o1', $oF) as $l) { $ln[$l['product_id']] = $l; }
+check('the closed line owes nothing and the order stays open for the other line', $ln['p1']['closed'] === true && $ln['p1']['remaining'] === '0' && $one('SELECT status FROM purchase_orders WHERE id = ?', [$oF]) === 'ordered');
+check('closing it again is refused', err(fn() => $rc->closeLine('o1', 'mA', $ln['p1']['id'], 'x', ['l1'])) === ['receiving.error_state']);
+$rc->closeLine('o1', 'mA', $ln['p5']['id'], 'Ni ovo nije stiglo', ['l1']);
+check('closing the last line closes the order', $one('SELECT status FROM purchase_orders WHERE id = ?', [$oF]) === 'received');
+// a line that already received something keeps what arrived
+$lg = $rc->lines('o1', $oG)[0];
+$rc->receive('o1', 'mB', $oG, 'l2', null, [$lg['id'] => '1'], [$lg['id'] => 'stiglo manje'], false, ['l1', 'l2'], 'idem-g');
+$rc->closeLine('o1', 'mA', $lg['id'], 'ostatak neće stići', ['l2']);
+check('what arrived stays received', $one('SELECT status FROM requisition_items WHERE id = ?', [$e3]) === 'delivered' && $one('SELECT status FROM purchase_orders WHERE id = ?', [$oG]) === 'received');
+
 echo $fail === 0 ? "ALL OK\n" : "$fail FAILED\n";
 exit($fail === 0 ? 0 : 1);
