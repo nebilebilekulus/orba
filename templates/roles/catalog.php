@@ -19,4 +19,4 @@ $chosen = array_flip($state['product_ids']);
 <?php endforeach; ?>
 <button class="btn" type="submit"><?= e(t('roles.save')) ?></button>
 </form>
-<script src="/assets/role-catalog.js" defer></script>
+<script src="<?= e(asset('role-catalog.js')) ?>" defer></script>

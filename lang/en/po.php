@@ -1,0 +1,32 @@
+<?php
+declare(strict_types=1);
+
+return [
+    'po.title' => 'Purchase order {number}',
+    'po.no_location' => 'no location',
+    'po.delivered_to' => 'delivery to {loc}',
+    'po.back' => 'Back to ordering',
+    'po.channel_phone' => 'Phone',
+    'po.channel_email' => 'E-mail',
+    'po.channel_in_person' => 'In person',
+    'po.channel_viber' => 'Viber',
+    'po.channel_whatsapp' => 'WhatsApp',
+    'po.channel_portal' => 'Supplier portal',
+    'po.channel_other' => 'Other',
+    'po.send_title' => 'Send to the supplier',
+    'po.send_hint' => 'The order is sent to {mail}. Sending is done by the regular cron job (not instantly).',
+    'po.send' => 'Send by e-mail',
+    'po.send_again' => 'Send again',
+    'po.emailed' => 'Queued for sending {when} to {to}.',
+    'po.no_email' => 'The supplier has no e-mail address, so sending by e-mail is not offered. Enter the address on the supplier card.',
+    'po.mail_queued' => 'The order was put in the sending queue.',
+    'po.error_no_email' => 'The supplier has no valid e-mail address.',
+    'po.error_not_found' => 'Purchase order not found.',
+    'po.doc_title' => 'Purchase order {number}',
+    'po.doc_date' => 'Date: {d}',
+    'po.doc_for' => 'Ordered by: {org}, location {loc}',
+    'po.doc_delivery' => 'Deliver to: {loc}',
+    'po.doc_split' => 'Split by location:',
+    'po.doc_contact' => 'Contact: {who}',
+    'po.mail_subject' => 'Purchase order {number} · {org} {loc}',
+];

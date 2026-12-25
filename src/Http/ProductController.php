@@ -97,6 +97,9 @@ final class ProductController
         View::redirect($back);
     }
 
+    /** "?back=..." for a redirect or link, so that leaving an edit screen returns to the filtered list it was opened from. Empty when nothing valid was given. */
+    private static function backQs(): string { $b = safe_back($_GET['back'] ?? null); return $b === '' ? '' : '?back=' . rawurlencode($b); }
+
     public static function create(): void
     {
         $u = self::guard();
@@ -109,7 +112,7 @@ final class ProductController
         try { $id = self::admin()->save($u['organization_id'], $u['membership_id'], null, $d, $ip, $ua); }
         catch (UserInputException $e) { http_response_code(422); self::form(array_merge($d, ['id' => '', 'image_path' => '', 'aliases' => [], 'links' => [], 'is_active' => (int)$d['is_active']]), $e->keys, $u); return; }
         Session::flash('done', t('products.created'));
-        View::redirect('/products/' . $id);
+        View::redirect('/products/' . $id . self::backQs());
     }
 
     public static function edit(array $p): void
@@ -129,7 +132,7 @@ final class ProductController
         try { $a->save($u['organization_id'], $u['membership_id'], $id, $d, $ip, $ua); }
         catch (UserInputException $e) { http_response_code(422); self::form(array_merge($row, $d, ['is_active' => (int)$d['is_active']]), $e->keys, $u); return; }
         Session::flash('done', t('products.saved'));
-        View::redirect('/products/' . $id);
+        View::redirect('/products/' . $id . self::backQs());
     }
 
     public static function attributes(array $p): void
@@ -137,7 +140,7 @@ final class ProductController
         $u = self::guard(true); [$ip, $ua] = self::ctx(); $id = (string)($p['id'] ?? '');
         try { self::admin()->setResale($u['organization_id'], $u['membership_id'], $id, ($_POST['for_resale'] ?? '') === '1', $ip, $ua); Session::flash('done', t('products.saved')); }
         catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
-        View::redirect('/products/' . $id);
+        View::redirect('/products/' . $id . self::backQs());
     }
 
     private static function pricingGuard(): array
@@ -153,7 +156,7 @@ final class ProductController
         $u = self::pricingGuard(); [$ip, $ua] = self::ctx(); $id = (string)($p['id'] ?? '');
         try { self::admin()->setPrice($u['organization_id'], $u['membership_id'], $id, (string)($_POST['price'] ?? ''), $ip, $ua); Session::flash('done', t('products.price_saved')); }
         catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
-        View::redirect('/products/' . $id);
+        View::redirect('/products/' . $id . self::backQs());
     }
 
     /** POST /products/{id}/expiry: shelf-life flag and warning days (catalogue managers). */
@@ -162,7 +165,7 @@ final class ProductController
         $u = self::guard(true); [$ip, $ua] = self::ctx(); $id = (string)($p['id'] ?? '');
         try { self::admin()->setExpiry($u['organization_id'], $u['membership_id'], $id, ($_POST['has_expiry'] ?? '') === '1', (string)($_POST['expiry_warn_days'] ?? ''), $ip, $ua); Session::flash('done', t('products.saved')); }
         catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
-        View::redirect('/products/' . $id);
+        View::redirect('/products/' . $id . self::backQs());
     }
 
     /** POST /products/{id}/stock-rules: minimum stock and standard quantity. */
@@ -171,7 +174,7 @@ final class ProductController
         $u = self::pricingGuard(); [$ip, $ua] = self::ctx(); $id = (string)($p['id'] ?? '');
         try { self::admin()->setStockRules($u['organization_id'], $u['membership_id'], $id, (string)($_POST['minimum_stock'] ?? ''), (string)($_POST['standard_quantity'] ?? ''), $ip, $ua); Session::flash('done', t('products.saved')); }
         catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
-        View::redirect('/products/' . $id);
+        View::redirect('/products/' . $id . self::backQs());
     }
 
     public static function aliases(array $p): void
@@ -179,7 +182,7 @@ final class ProductController
         $u = self::guard(true); [$ip, $ua] = self::ctx(); $id = (string)($p['id'] ?? '');
         try { self::admin()->setAliases($u['organization_id'], $u['membership_id'], $id, preg_split('/\R/u', (string)($_POST['aliases'] ?? '')) ?: [], $ip, $ua); Session::flash('done', t('products.saved')); }
         catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
-        View::redirect('/products/' . $id);
+        View::redirect('/products/' . $id . self::backQs());
     }
 
     public static function links(array $p): void
@@ -193,7 +196,7 @@ final class ProductController
         }
         try { self::admin()->saveLinks($u['organization_id'], $u['membership_id'], $id, $rows, $ip, $ua); Session::flash('done', t('products.saved')); }
         catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
-        View::redirect('/products/' . $id);
+        View::redirect('/products/' . $id . self::backQs());
     }
 
     public static function image(array $p): void
@@ -201,7 +204,7 @@ final class ProductController
         $u = self::guard(true); [$ip, $ua] = self::ctx(); $id = (string)($p['id'] ?? '');
         try { self::admin()->setImage($u['organization_id'], $u['membership_id'], $id, (array)($_FILES['image'] ?? []), true, $ip, $ua); Session::flash('done', t('products.image_saved')); }
         catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
-        View::redirect('/products/' . $id);
+        View::redirect('/products/' . $id . self::backQs());
     }
 
     public static function categories(): void

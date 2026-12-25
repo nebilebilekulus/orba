@@ -42,7 +42,7 @@ $alert = $ordersN + $apprN + $expN;
 ?>
 <!doctype html>
 <html lang="<?= e(\Orba\Core\I18n::locale()) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1d2433">
-<title><?= e(($here !== '' ? $here . ' · ' : '') . 'ORBA') ?></title><link rel="stylesheet" href="/assets/app.css"><script>document.documentElement.classList.add('js')</script></head>
+<title><?= e(($here !== '' ? $here . ' · ' : '') . 'ORBA') ?></title><link rel="stylesheet" href="<?= e(asset('app.css')) ?>"><script>document.documentElement.classList.add('js')</script></head>
 <body><a class="skip" href="#main"><?= e(t('app.skip')) ?></a>
 <header class="topbar"><button class="burger" type="button" aria-controls="menu" aria-expanded="false" aria-label="<?= e(t('nav.menu')) ?>"><span></span><span></span><span></span><?= $alert > 0 ? '<i class="dot" aria-hidden="true"></i>' : '' ?></button>
 <strong class="topbar-brand">ORBA</strong><span class="topbar-title"><?= e($here) ?></span></header>
@@ -58,4 +58,4 @@ $alert = $ordersN + $apprN + $expN;
 <span><?= e(t('app.footer')) ?></span></div></aside>
 <div class="scrim" hidden></div>
 <main class="content" id="main"><?= draft_notice() ?><?= $content ?></main></div>
-<script src="/assets/nav.js" defer></script></body></html>
+<script src="<?= e(asset('nav.js')) ?>" defer></script></body></html>

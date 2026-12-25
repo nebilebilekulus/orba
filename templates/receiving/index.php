@@ -1,4 +1,5 @@
 <div class="page-head"><div><div class="kicker"><?= e(t('nav.receiving')) ?></div><h1><?= e(t('receiving.title')) ?></h1></div></div>
+<?= page_intro('receiving') ?>
 <?php if ($done): ?><p class="alert ok" role="status"><?= e($done) ?></p><?php endif; ?>
 <?php if (!empty($warn)): ?><p class="alert warn" role="status"><?= e($warn) ?></p><?php endif; ?>
 <?php if ($error): ?><p class="alert bad" role="alert"><?= e($error) ?></p><?php endif; ?>

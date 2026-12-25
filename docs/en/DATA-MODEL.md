@@ -29,6 +29,7 @@ ORBA numbering starts at 0001 (baseline). `schema_migrations` is owned by the Mi
 | 0012 | `suppliers` gets optional ordering fields: `order_days` (ISO days 1–7), `order_cutoff` (latest time), `lead_days_min` / `lead_days_max`, `min_order_value`, `order_channel`; columns only added — **implemented, tested on a scratch database, not applied in production**
 | 0013 | `product_attributes` gets `has_expiry` and `expiry_warn_days`; new tables `stock_batches` (batches per product and location, with the expiry date) and `stock_batch_events` (append-only trail); additive — **implemented, tested on a scratch database, not applied in production** |
 | 0014 | new table `requisition_item_notes` (procurement notes on requisition items, append-only); additive — **implemented, tested on a scratch database, not applied in production** |
+| 0015 | `purchase_orders` gets `location_id`, `delivery_location_id`, `channel`, `emailed_at`, `emailed_to` and an index; old orders keep NULL; additive columns only — **implemented, tested on a scratch database, not applied in production** |
 
 No existing column is dropped or renamed. A merge never deletes the old supplier row: it is deactivated and re-pointed with history.
 

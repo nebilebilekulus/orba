@@ -4,4 +4,4 @@
 <input id="quick-q" type="text" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="<?= e(t('quick.placeholder')) ?>" aria-controls="quick-results">
 <ul id="quick-results" class="quick-results" role="listbox" aria-live="polite"></ul>
 </div>
-<script src="/assets/quick.js" defer></script>
+<script src="<?= e(asset('quick.js')) ?>" defer></script>

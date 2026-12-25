@@ -3,6 +3,7 @@ $q = static fn(array $f): string => implode('', array_map(static fn($k) => '<inp
 $statuses = ['missing', 'expired', 'soon', 'ok'];
 ?>
 <div class="page-head"><div><div class="kicker"><?= e(t('nav.group_work')) ?></div><h1><?= e(t('expiry.title')) ?></h1></div></div>
+<?= page_intro('expiry') ?>
 <?php if ($done): ?><p class="alert ok" role="status"><?= e($done) ?></p><?php endif; ?>
 <?php if ($error): ?><p class="alert bad" role="alert"><?= e($error) ?></p><?php endif; ?>
 <form class="filters" method="get" action="/expiry">

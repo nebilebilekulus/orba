@@ -115,4 +115,5 @@ return [
     'products.expiry_days' => 'Warn this many days before expiry (empty = 3)',
     'products.error_expiry_days' => 'Days must be a whole number from 1 to 365, or empty.',
     'products.ext_link' => 'External link',
+    'products.back_list' => 'Back to the product list',
 ];

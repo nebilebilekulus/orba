@@ -42,4 +42,8 @@ return [
     'needs.level_out' => 'Nestalo',
     'needs.error_level' => 'Za svaki proizvod izaberi „Pri kraju“ ili „Nestalo“.',
     'needs.qty_warn' => 'Uneta količina prevazilazi uobičajenu. Budite sigurni da ste tačno uneli količinu.',
+    'needs.phase_all' => 'Sve aktivno',
+    'needs.phase_closed' => 'Završeno',
+    'needs.closed_title' => 'Primljeno i otkazano ({n})',
+    'needs.cancel_confirm' => 'Otkazati ovu stavku? Ovo se ne može poništiti.',
 ];

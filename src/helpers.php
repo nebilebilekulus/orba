@@ -6,6 +6,21 @@ use Orba\Core\I18n;
 
 function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function t(string $key, array $params = []): string { return I18n::t($key, $params); }
+/** URL of a file in public/assets with its modification time, so browsers load a changed file at once instead of a stale cached copy. */
+function asset(string $file): string
+{
+    $path = dirname(__DIR__) . '/public/assets/' . $file;
+    $v = is_file($path) ? (string)filemtime($path) : '0';
+    return '/assets/' . $file . '?v=' . $v;
+}
+/** One short sentence under the page title that says what the page is for (language key "intro.<name>"). */
+function page_intro(string $name): string { return '<p class="page-intro">' . e(t('intro.' . $name)) . '</p>'; }
+/** Return target after leaving an edit screen: only a path inside this application (starts with one slash), never an outside address. */
+function safe_back(?string $url): string
+{
+    $url = trim((string)$url);
+    return ($url !== '' && $url[0] === '/' && !str_starts_with($url, '//') && !str_contains($url, '\\') && !preg_match('/[\x00-\x1f]/', $url)) ? $url : '';
+}
 function csrf_field(): string { return '<input type="hidden" name="_csrf" value="' . e(Csrf::token()) . '">'; }
 /**
  * Link to an external page, shown as its host name ("metro.rs ↗"). Only http(s) addresses become links; anything else returns ''.
