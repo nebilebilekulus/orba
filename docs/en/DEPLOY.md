@@ -93,3 +93,6 @@ Upload the changed files (the zip contains everything since update 25); no migra
 
 ## Update 27: Receiving, who asked and closing an item (no migration)
 Upload the changed files (the zip contains everything since update 25); no migration is needed. On *Receiving* every item shows who asked for it. Anyone who may receive at the location can close a single item as "did not arrive" (reason mandatory); it cannot be undone, and the history keeps who closed it.
+
+## Update 28: Product groups, saving no longer stops on an old duplicate (no migration)
+Upload the changed files (the zip contains everything since update 25); no migration is needed. A group name must be unique only among active groups, and unchanged rows are not checked. An inactive group no longer holds a name.
