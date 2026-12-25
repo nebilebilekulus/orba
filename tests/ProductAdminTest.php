@@ -147,6 +147,21 @@ $row = array_column($a->categories('o1'), null, 'id')[$cid];
 check('rename and deactivate; the group stays with its product count', $row['name'] === 'Čišćenje i higijena' && $row['is_active'] === 0 && $row['products'] === 0);
 check('categories audited', (int)$one("SELECT COUNT(*) FROM audit_logs WHERE action IN ('category.create','category.update')") === 3);
 
+// ---- group names: only ACTIVE groups must be unique; an untouched old duplicate never blocks the form (update 28)
+$pdo->exec("INSERT INTO product_categories (id,organization_id,name,is_active,created_at) VALUES ('nA','o1','NUTRINO',1,NOW()),('nB','o1','NUTRINO',0,NOW()),('nC','o1','DUPL',1,NOW()),('nD','o1','dupl',1,NOW())");
+$auditBefore = (int)$one("SELECT COUNT(*) FROM audit_logs WHERE action IN ('category.create','category.update')");
+$allOk = true;
+foreach ($a->categories('o1') as $g) { try { $a->saveCategory('o1', 'mA', $g['id'], $g['name'], $g['parent_id'], (bool)$g['is_active']); } catch (UserInputException $e) { $allOk = false; echo "  blocked: {$g['name']}\n"; } }
+check('saving the whole list unchanged passes even with old duplicates', $allOk);
+check('...and writes nothing', (int)$one("SELECT COUNT(*) FROM audit_logs WHERE action IN ('category.create','category.update')") === $auditBefore);
+check('new active group with the name of an active one is refused', err(fn() => $a->saveCategory('o1', null, null, 'nutrino', null, true)) === ['products.error_cat_taken']);
+check('inactive group can be renamed although a same-named active one exists', err(fn() => $a->saveCategory('o1', null, 'nB', 'NUTRINO stara', null, false)) === null);
+check('active group can take the name of an inactive one', err(fn() => $a->saveCategory('o1', null, 'nC', 'NUTRINO stara', null, true)) === null);
+check('renaming an active group to another active name is refused', err(fn() => $a->saveCategory('o1', null, 'nC', 'Nutrino', null, true)) === ['products.error_cat_taken']);
+$a->saveCategory('o1', null, 'nB', 'NUTRINO', null, false);
+check('switching an inactive group on is refused while an active one has the name', err(fn() => $a->saveCategory('o1', null, 'nB', 'NUTRINO', null, true)) === ['products.error_cat_taken']);
+check('changing only the parent of a legacy duplicate is allowed', err(fn() => $a->saveCategory('o1', null, 'nD', 'dupl', 'c1', true)) === null);
+
 // bulk group
 $g1 = $a->saveCategory('o1', null, null, 'Bulk grupa', null, true);
 $pids = $pdo->query("SELECT id FROM products WHERE organization_id='o1' ORDER BY name LIMIT 2")->fetchAll(PDO::FETCH_COLUMN);

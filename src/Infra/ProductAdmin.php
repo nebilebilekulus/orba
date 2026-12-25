@@ -502,14 +502,16 @@ final class ProductAdmin
         return array_map(static fn($r) => ['id' => $r['id'], 'name' => $r['name'], 'parent_id' => $r['parent_id'], 'is_active' => (int)$r['is_active'], 'products' => (int)$r['products']], $st->fetchAll(PDO::FETCH_ASSOC));
     }
 
-    /** Create (id = null) or update a product group: name (unique in the organisation), parent (no cycles), active. Groups are never deleted. */
+    /**
+     * Create (id = null) or update a product group: name, parent (no cycles), active. Groups are never deleted.
+     * The name must be unique among ACTIVE groups only (case-insensitive): an inactive group never blocks a name.
+     * The check runs only when the name changes, when a group is created, or when an inactive group is switched on,
+     * so an old duplicate that nobody touches cannot block saving other rows.
+     */
     public function saveCategory(string $orgId, ?string $actor, ?string $id, string $name, ?string $parentId, bool $active, string $ip = '', string $ua = ''): string
     {
         $name = trim((string)preg_replace('/\s+/u', ' ', $name));
         if ($name === '' || mb_strlen($name, 'UTF-8') > 120) { throw new UserInputException(['products.error_cat_name']); }
-        $st = $this->pdo->prepare('SELECT COUNT(*) FROM product_categories WHERE organization_id = ? AND LOWER(name) = LOWER(?) AND id <> ?');
-        $st->execute([$orgId, $name, $id ?? '']);
-        if ((int)$st->fetchColumn() > 0) { throw new UserInputException(['products.error_cat_taken']); }
         $parentId = ($parentId === null || $parentId === '') ? null : $parentId;
         $all = array_column($this->categories($orgId), 'parent_id', 'id');
         if ($parentId !== null) {
@@ -519,6 +521,7 @@ final class ProductAdmin
         $this->pdo->beginTransaction();
         try {
             if ($id === null) {
+                if ($active) { $this->assertCategoryNameFree($orgId, $name, ''); }
                 $id = UserAdmin::uuid();
                 $this->pdo->prepare('INSERT INTO product_categories (id, organization_id, name, parent_id, is_active, created_at) VALUES (?,?,?,?,?,NOW())')->execute([$id, $orgId, $name, $parentId, $active ? 1 : 0]);
                 $this->audit($orgId, $actor, 'category.create', $id, null, ['name' => $name, 'parent_id' => $parentId, 'is_active' => $active], $ip, $ua);
@@ -527,6 +530,7 @@ final class ProductAdmin
                 $cur = $st->fetch(PDO::FETCH_ASSOC);
                 if (!$cur) { throw new UserInputException(['products.error_category']); }
                 $new = ['name' => $name, 'parent_id' => $parentId, 'is_active' => $active ? 1 : 0]; $cur['is_active'] = (int)$cur['is_active'];
+                if ($active && ($cur['name'] !== $name || $cur['is_active'] === 0)) { $this->assertCategoryNameFree($orgId, $name, $id); }
                 if ($cur !== $new) {
                     $this->pdo->prepare('UPDATE product_categories SET name = ?, parent_id = ?, is_active = ? WHERE id = ? AND organization_id = ?')->execute([$name, $parentId, $active ? 1 : 0, $id, $orgId]);
                     $this->audit($orgId, $actor, 'category.update', $id, $cur, $new, $ip, $ua);
@@ -538,6 +542,14 @@ final class ProductAdmin
     }
 
     // ---------------------------------------------------------------- internals
+
+    /** Refuses a group name already used by another active group of the organisation (case-insensitive). */
+    private function assertCategoryNameFree(string $orgId, string $name, string $exceptId): void
+    {
+        $st = $this->pdo->prepare('SELECT COUNT(*) FROM product_categories WHERE organization_id = ? AND is_active = 1 AND LOWER(name) = LOWER(?) AND id <> ?');
+        $st->execute([$orgId, $name, $exceptId]);
+        if ((int)$st->fetchColumn() > 0) { throw new UserInputException(['products.error_cat_taken']); }
+    }
 
     /** Locks the product row; returns the alias count when $what = 'aliases'. */
     private function lockProduct(string $orgId, string $productId, string $what = ''): int

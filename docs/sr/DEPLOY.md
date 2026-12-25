@@ -93,3 +93,6 @@ Otpremi izmenjene fajlove (zip sadrži sve od ažuriranja 25), migracija nije po
 
 ## Ažuriranje 27: Prijem robe, ko je tražio i zatvaranje stavke (bez migracije)
 Otpremi izmenjene fajlove (zip sadrži sve od ažuriranja 25), migracija nije potrebna. Na *Prijemu robe* uz svaku stavku piše ko je tražio. Svako sa pravom prijema na lokaciji može da zatvori pojedinačnu stavku sa „Nije stiglo“ (razlog obavezan); ne može se poništiti, a istorija čuva ko je zatvorio.
+
+## Ažuriranje 28: Grupe proizvoda, čuvanje više ne staje na starom duplikatu (bez migracije)
+Otpremi izmenjene fajlove (zip sadrži sve od ažuriranja 25), migracija nije potrebna. Naziv grupe mora da bude jedinstven samo među aktivnim grupama, a neizmenjeni redovi se ne proveravaju. Isključena grupa više ne zauzima naziv.
