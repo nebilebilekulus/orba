@@ -1,0 +1,32 @@
+<?php
+declare(strict_types=1);
+
+return [
+    'po.title' => 'Porudžbenica {number}',
+    'po.no_location' => 'bez lokacije',
+    'po.delivered_to' => 'isporuka na {loc}',
+    'po.back' => 'Nazad na poručivanje',
+    'po.channel_phone' => 'Telefon',
+    'po.channel_email' => 'E-mail',
+    'po.channel_in_person' => 'Lično',
+    'po.channel_viber' => 'Viber',
+    'po.channel_whatsapp' => 'WhatsApp',
+    'po.channel_portal' => 'Portal dobavljača',
+    'po.channel_other' => 'Drugo',
+    'po.send_title' => 'Slanje dobavljaču',
+    'po.send_hint' => 'Porudžbenica se šalje na {mail}. Slanje obavlja redovni cron posao (ne odmah).',
+    'po.send' => 'Pošalji mejlom',
+    'po.send_again' => 'Pošalji ponovo',
+    'po.emailed' => 'Poslato u red za slanje {when} na {to}.',
+    'po.no_email' => 'Dobavljač nema upisanu adresu e-pošte, pa slanje mejlom nije ponuđeno. Adresu upišite u kartici dobavljača.',
+    'po.mail_queued' => 'Porudžbenica je stavljena u red za slanje.',
+    'po.error_no_email' => 'Dobavljač nema ispravnu adresu e-pošte.',
+    'po.error_not_found' => 'Porudžbenica nije pronađena.',
+    'po.doc_title' => 'Porudžbenica {number}',
+    'po.doc_date' => 'Datum: {d}',
+    'po.doc_for' => 'Poručuje: {org}, lokacija {loc}',
+    'po.doc_delivery' => 'Isporuka na: {loc}',
+    'po.doc_split' => 'Raspodela po lokacijama:',
+    'po.doc_contact' => 'Kontakt: {who}',
+    'po.mail_subject' => 'Porudžbenica {number} · {org} {loc}',
+];

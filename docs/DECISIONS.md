@@ -42,3 +42,6 @@ Export to Excel and PDF. Exports always separate locations clearly.
 ## Open from earlier conversations (to design out, not to copy)
 - Category mapping put every product into "Higijena"; categories must be changeable afterwards.
 - The "already ordered" warning was English and hard to read.
+
+## Purchase orders (decided 25 Dec 2026)
+One purchase order per supplier and location (own account, own delivery place). Everything delivered to one location is the rare exception; sharing out is done by internal delivery notes (a later feature, see ROADMAP). Procurement must record every order in ORBA, whatever channel it uses (phone, e-mail, in person; Viber and WhatsApp later); this is what makes the time from requisition to order measurable. The order can be e-mailed to the supplier from ORBA.

@@ -1,4 +1,5 @@
 <div class="page-head"><div><div class="kicker"><?= e(t('nav.reports')) ?></div><h1><?= e(t('reports.title')) ?></h1></div></div>
+<?= page_intro('reports') ?>
 <p><?php foreach ([30, 90, 365] as $d): ?><a href="/reports?days=<?= $d ?>"<?= $d === $days ? ' aria-current="page"' : '' ?>><?= e(t('reports.days', ['n' => $d])) ?></a> <?php endforeach; ?></p>
 <p class="muted"><?= e(t('reports.hint')) ?></p>
 <?php if ($rows === []): ?><p class="muted"><?= e(t('reports.empty')) ?></p><?php else: ?>

@@ -170,10 +170,10 @@ final class Needs
      * @param ?list<string> $locationIds restrict to these locations (null = all); $onlyMembership restricts to one requester
      * @return list<array<string,mixed>>
      */
-    public function list(string $orgId, ?array $locationIds, ?string $onlyMembership, int $limit = 60, ?array $visibleProducts = null): array
+    public function list(string $orgId, ?array $locationIds, ?string $onlyMembership, int $limit = 60, ?array $visibleProducts = null, ?array $statuses = null): array
     {
         $sql = 'SELECT ri.id, ri.status, ri.requested_quantity AS quantity, ri.hold_reason_code, ri.note, ri.stock_level, r.request_number, r.requested_at, r.requested_by_membership_id,
-                       p.id AS product_id, p.name AS product, u.symbol AS unit, l.name AS location, us.full_name AS requester
+                       p.id AS product_id, p.name AS product, u.symbol AS unit, l.id AS location_id, l.name AS location, us.full_name AS requester
                   FROM requisition_items ri JOIN requisitions r ON r.id = ri.requisition_id AND r.organization_id = ri.organization_id
                   JOIN products p ON p.id = ri.product_id JOIN units_of_measure u ON u.id = ri.unit_id JOIN locations l ON l.id = r.location_id
                   JOIN memberships m ON m.id = r.requested_by_membership_id JOIN users us ON us.id = m.user_id WHERE ri.organization_id = ?';
@@ -186,6 +186,10 @@ final class Needs
         if ($visibleProducts !== null) {
             if ($visibleProducts === []) { return []; }
             $sql .= ' AND ri.product_id IN (' . implode(',', array_fill(0, count($visibleProducts), '?')) . ')'; $args = array_merge($args, $visibleProducts);
+        }
+        if ($statuses !== null) {
+            if ($statuses === []) { return []; }
+            $sql .= ' AND ri.status IN (' . implode(',', array_fill(0, count($statuses), '?')) . ')'; $args = array_merge($args, $statuses);
         }
         $sql .= ' ORDER BY r.requested_at DESC, ri.id LIMIT ' . max(1, min(200, $limit));
         $st = $this->pdo->prepare($sql);

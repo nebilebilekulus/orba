@@ -115,4 +115,5 @@ return [
     'products.expiry_days' => 'Upozori dana pre isteka (prazno = 3)',
     'products.error_expiry_days' => 'Broj dana mora biti ceo broj od 1 do 365 ili prazno.',
     'products.ext_link' => 'Spoljni link',
+    'products.back_list' => 'Nazad na listu proizvoda',
 ];

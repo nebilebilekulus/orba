@@ -74,10 +74,23 @@ final class NeedController
     {
         $u = self::guard('requisition.view_own');
         $pdo = Db::pdo(); $n = new Needs($pdo); $org = $u['organization_id'];
-        $scopeLoc = ($_GET['scope'] ?? '') === 'location' && Auth::can('requisition.view_location');
+        $canLoc = Auth::can('requisition.view_location');
+        // Whoever may see the whole location sees it first (the overview by location); "mine" stays one click away.
+        $scopeLoc = $canLoc && ($_GET['scope'] ?? 'location') !== 'mine';
         $vis = self::scope($pdo, $u);
-        $rows = $scopeLoc ? $n->list($org, LocationAccess::ids($pdo, $org, $u['membership_id']), null, 60, $vis) : $n->list($org, null, $u['membership_id'], 60, $vis);
-        View::render('needs/index', ['rows' => $rows, 'scopeLoc' => $scopeLoc, 'canLoc' => Auth::can('requisition.view_location'), 'me' => $u['membership_id'], 'canManage' => Auth::can('requisition.manage_location'), 'canOrder' => Auth::can('purchase_order.manage'),
+        $locIds = $scopeLoc ? LocationAccess::ids($pdo, $org, $u['membership_id']) : null;
+        $mine = $scopeLoc ? null : $u['membership_id'];
+        $phase = (string)($_GET['phase'] ?? '');
+        $phases = ['open' => ['requested', 'awaiting_approval'], 'ordered' => ['ordered_pending_delivery', 'partially_delivered']];
+        $activeSt = $phases[$phase] ?? array_merge($phases['open'], $phases['ordered']);
+        $active = $n->list($org, $locIds, $mine, 200, $vis, $activeSt);
+        $closed = in_array($phase, ['', 'closed'], true) ? $n->list($org, $locIds, $mine, 60, $vis, ['delivered', 'cancelled']) : [];
+        if ($phase === 'closed') { $active = []; }
+        // counts for the phase strip (always for the whole scope, whatever filter is on)
+        $all = $n->list($org, $locIds, $mine, 200, $vis, ['requested', 'awaiting_approval', 'ordered_pending_delivery', 'partially_delivered']);
+        $cnt = ['open' => 0, 'ordered' => 0];
+        foreach ($all as $r) { $cnt[in_array($r['status'], $phases['open'], true) ? 'open' : 'ordered']++; }
+        View::render('needs/index', ['active_rows' => $active, 'closed_rows' => $closed, 'counts' => $cnt, 'phase' => isset($phases[$phase]) || $phase === 'closed' ? $phase : '', 'scopeLoc' => $scopeLoc, 'canLoc' => $canLoc, 'me' => $u['membership_id'], 'canManage' => Auth::can('requisition.manage_location'), 'canOrder' => Auth::can('purchase_order.manage'),
             'done' => Session::flash('done'), 'warn' => Session::flash('warn'), 'error' => Session::flash('error'), 'active' => 'needs']);
     }
 
@@ -86,7 +99,7 @@ final class NeedController
         $u = self::guard('requisition.view_own', true);
         try { (new Needs(Db::pdo()))->cancel($u['organization_id'], $u['membership_id'], (string)($p['id'] ?? ''), (string)($_POST['reason'] ?? ''), Auth::can('requisition.manage_location'), Auth::can('purchase_order.manage')); Session::flash('done', t('needs.cancelled')); }
         catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
-        View::redirect('/needs' . (($_POST['scope'] ?? '') === 'location' ? '?scope=location' : ''));
+        View::redirect('/needs' . (($_POST['scope'] ?? '') === 'mine' ? '?scope=mine' : ''));
     }
 
     public static function add(array $p): void
@@ -94,6 +107,6 @@ final class NeedController
         $u = self::guard('requisition.view_own', true);
         try { (new Needs(Db::pdo()))->addQuantity($u['organization_id'], $u['membership_id'], (string)($p['id'] ?? ''), (string)($_POST['quantity'] ?? ''), Auth::can('requisition.manage_location')); Session::flash('done', t('needs.qty_added')); }
         catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
-        View::redirect('/needs' . (($_POST['scope'] ?? '') === 'location' ? '?scope=location' : ''));
+        View::redirect('/needs' . (($_POST['scope'] ?? '') === 'mine' ? '?scope=mine' : ''));
     }
 }

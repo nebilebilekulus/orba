@@ -42,4 +42,8 @@ return [
     'needs.level_out' => 'Out',
     'needs.error_level' => 'Choose "Running low" or "Out" for every product.',
     'needs.qty_warn' => 'The quantity entered is above the usual one. Please make sure it is correct.',
+    'needs.phase_all' => 'All active',
+    'needs.phase_closed' => 'Finished',
+    'needs.closed_title' => 'Received and cancelled ({n})',
+    'needs.cancel_confirm' => 'Cancel this item? This cannot be undone.',
 ];

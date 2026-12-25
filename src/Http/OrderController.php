@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Orba\Http;
 
 use Orba\Core\{Auth, Csrf, Db, Session};
-use Orba\Infra\{ItemNotes, LocationAccess, Needs, Ordering, UserInputException};
+use Orba\Infra\{ItemNotes, LocationAccess, Needs, Ordering, PurchaseOrders, UserInputException};
 
 /** /orders: the procurement worklist, supplier choice, hold, "Order" (docs/en/REQUISITIONS.md R-06..R-08, R-17). */
 final class OrderController
@@ -24,8 +24,12 @@ final class OrderController
         $u = self::guard();
         $pdo = Db::pdo(); $org = $u['organization_id'];
         $sup = $pdo->prepare('SELECT id, name, fulfilment_mode FROM suppliers WHERE organization_id = ? AND is_active = 1 ORDER BY name'); $sup->execute([$org]);
+        $scope = self::scope($u);
+        $filter = (string)($_GET['location'] ?? '');
+        if ($filter !== '' && ($scope === null || in_array($filter, $scope, true))) { $scope = [$filter]; } else { $filter = ''; }
         $units = $pdo->query('SELECT id, symbol FROM units_of_measure ORDER BY symbol')->fetchAll(\PDO::FETCH_ASSOC);
-        View::render('ordering/index', ['units' => $units, 'w' => (new Ordering($pdo))->worklist($org, self::scope($u)), 'suppliers' => $sup->fetchAll(\PDO::FETCH_ASSOC), 'reasons' => Needs::HOLD_REASONS, 'canPricing' => Auth::can('pricing.manage'),
+        $locs = $pdo->prepare('SELECT id, name FROM locations WHERE organization_id = ? ORDER BY name'); $locs->execute([$org]);
+        View::render('ordering/index', ['locations' => $locs->fetchAll(\PDO::FETCH_ASSOC), 'channels' => ['phone', 'email', 'in_person'], 'units' => $units, 'filter' => $filter, 'w' => (new Ordering($pdo))->worklist($org, $scope), 'suppliers' => $sup->fetchAll(\PDO::FETCH_ASSOC), 'reasons' => Needs::HOLD_REASONS, 'canPricing' => Auth::can('pricing.manage'),
             'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'orders']);
     }
 
@@ -60,9 +64,38 @@ final class OrderController
         $u = self::guard(true);
         $q = [];
         foreach ((array)($_POST['qty'] ?? []) as $id => $v) { if (is_scalar($v)) { $q[(string)$id] = (string)$v; } }
-        try { $r = (new Ordering(Db::pdo()))->placeOrder($u['organization_id'], $u['membership_id'], (string)($_POST['supplier_id'] ?? ''), $q); Session::flash('done', t('ordering.placed', ['number' => $r['number'], 'n' => $r['items']])); }
-        catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        $only = (string)($_POST['only'] ?? ''); $all = !empty($_POST['all']); $deliver = (string)($_POST['delivery_location_id'] ?? '');
+        try {
+            $o = new Ordering(Db::pdo());
+            // One form holds every quantity of a supplier; the button pressed says which location is ordered now (own order, own account) or, with "all", everything for one delivery place.
+            if ($all) { if ($deliver === '') { throw new UserInputException(['ordering.error_deliver']); } }
+            elseif ($only !== '') { $deliver = ''; $q = $o->onlyLocation($u['organization_id'], $q, $only); }
+            else { throw new UserInputException(['ordering.error_empty']); }
+            $scope = self::scope($u);
+            if ($scope !== null) { $q = $o->onlyLocation($u['organization_id'], $q, $scope); if ($q === []) { throw new UserInputException(['ordering.error_empty']); } }
+            $r = $o->placeOrder($u['organization_id'], $u['membership_id'], (string)($_POST['supplier_id'] ?? ''), $q, (string)($_POST['channel'] ?? ''), $deliver ?: null);
+            if (count($r['orders']) === 1) { View::redirect('/orders/' . $r['id']); }
+            Session::flash('done', t('ordering.placed_many', ['n' => count($r['orders']), 'items' => $r['items']]));
+        } catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
         View::redirect('/orders');
+    }
+
+    /** GET /orders/{id}: the purchase order as a document (read out, copy, print, send by e-mail). */
+    public static function show(array $p): void
+    {
+        $u = self::guard();
+        $po = (new PurchaseOrders(Db::pdo()))->find($u['organization_id'], (string)($p['id'] ?? ''), self::scope($u));
+        if ($po === null) { http_response_code(404); exit('Not found'); }
+        View::render('ordering/show', ['po' => $po, 'text' => PurchaseOrders::text($po), 'done' => Session::flash('done'), 'error' => Session::flash('error'), 'active' => 'orders']);
+    }
+
+    public static function email(array $p): void
+    {
+        $u = self::guard(true);
+        $id = (string)($p['id'] ?? '');
+        try { (new PurchaseOrders(Db::pdo()))->email($u['organization_id'], $id, self::scope($u)); Session::flash('done', t('po.mail_queued')); }
+        catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/orders/' . rawurlencode($id));
     }
 
     /** The item must belong to this organisation and, for members limited to some locations, to one of theirs. */

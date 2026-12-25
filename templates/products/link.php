@@ -21,4 +21,4 @@
 <td><strong><?= e($r['name']) ?></strong><br><small class="muted"><?= $r['category'] ? e($r['category']) : e(t('products.no_category')) ?></small></td><td><?= e($r['unit']) ?></td>
 <td><?= $r['supplier'] ? e($r['supplier']) . ((int)$r['suppliers'] > 1 ? ' <small class="muted">+' . ((int)$r['suppliers'] - 1) . '</small>' : '') : '<span class="muted">–</span>' ?></td></tr><?php endforeach; ?>
 <?php if ($rows === []): ?><tr><td colspan="5" class="muted"><?= e(t('products.none')) ?></td></tr><?php endif; ?></tbody></table></div></div></form>
-<script src="/assets/bulk-link.js" defer></script>
+<script src="<?= e(asset('bulk-link.js')) ?>" defer></script>
