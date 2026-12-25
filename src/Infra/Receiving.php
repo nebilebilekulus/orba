@@ -55,12 +55,25 @@ final class Receiving
         $st = $this->pdo->prepare('SELECT poi.id, poi.product_id, p.name AS product, u.symbol AS unit, poi.quantity AS ordered,
                     COALESCE((SELECT SUM(di.received_quantity) FROM delivery_items di WHERE di.purchase_order_item_id = poi.id), 0) AS got,
                     COALESCE((SELECT pa.for_resale FROM product_attributes pa WHERE pa.product_id = poi.product_id AND pa.organization_id = poi.organization_id), 0) AS resale,
-                    COALESCE((SELECT pa.has_expiry FROM product_attributes pa WHERE pa.product_id = poi.product_id AND pa.organization_id = poi.organization_id), 0) AS has_expiry
+                    COALESCE((SELECT pa.has_expiry FROM product_attributes pa WHERE pa.product_id = poi.product_id AND pa.organization_id = poi.organization_id), 0) AS has_expiry,
+                    (SELECT COUNT(*) FROM purchase_order_allocations a WHERE a.purchase_order_item_id = poi.id) AS n_alloc,
+                    (SELECT COUNT(*) FROM purchase_order_allocations a JOIN requisition_items ri ON ri.id = a.requisition_item_id WHERE a.purchase_order_item_id = poi.id AND ri.status IN (\'ordered_pending_delivery\', \'partially_delivered\')) AS n_open
                FROM purchase_order_items poi JOIN products p ON p.id = poi.product_id JOIN units_of_measure u ON u.id = poi.unit_id
               WHERE poi.purchase_order_id = ? AND poi.organization_id = ? ORDER BY p.name');
         $st->execute([$poId, $orgId]);
-        return array_map(static fn($r) => ['id' => $r['id'], 'product_id' => $r['product_id'], 'product' => $r['product'], 'unit' => $r['unit'], 'ordered' => (string)(float)$r['ordered'], 'got' => (string)(float)$r['got'],
-            'remaining' => (string)max(0.0, round((float)$r['ordered'] - (float)$r['got'], 4)), 'resale' => (int)$r['resale'] === 1, 'has_expiry' => (int)$r['has_expiry'] === 1], $st->fetchAll(PDO::FETCH_ASSOC));
+        // who asked for it: every need allocated to a line (v27), so the person to call is visible
+        $rq = $this->pdo->prepare('SELECT a.purchase_order_item_id AS poi, us.full_name AS name, r.requested_at AS at, l.name AS location FROM purchase_order_allocations a JOIN purchase_order_items poi ON poi.id = a.purchase_order_item_id
+                JOIN requisition_items ri ON ri.id = a.requisition_item_id JOIN requisitions r ON r.id = ri.requisition_id JOIN locations l ON l.id = r.location_id
+                JOIN memberships m ON m.id = r.requested_by_membership_id JOIN users us ON us.id = m.user_id WHERE poi.purchase_order_id = ? AND poi.organization_id = ? ORDER BY r.requested_at');
+        $rq->execute([$poId, $orgId]);
+        $who = [];
+        foreach ($rq->fetchAll(PDO::FETCH_ASSOC) as $x) { $who[$x['poi']][] = ['name' => $x['name'], 'at' => $x['at'], 'location' => $x['location']]; }
+        return array_map(static function ($r) use ($who) {
+            // a line whose needs were all closed (received in full, cancelled, closed as not arrived) owes nothing any more
+            $closed = (int)$r['n_alloc'] > 0 && (int)$r['n_open'] === 0;
+            return ['id' => $r['id'], 'product_id' => $r['product_id'], 'product' => $r['product'], 'unit' => $r['unit'], 'ordered' => (string)(float)$r['ordered'], 'got' => (string)(float)$r['got'],
+                'remaining' => $closed ? '0' : (string)max(0.0, round((float)$r['ordered'] - (float)$r['got'], 4)), 'resale' => (int)$r['resale'] === 1, 'has_expiry' => (int)$r['has_expiry'] === 1, 'closed' => $closed, 'requesters' => $who[$r['id']] ?? []];
+        }, $st->fetchAll(PDO::FETCH_ASSOC));
     }
 
     /**
@@ -207,5 +220,49 @@ final class Receiving
             $n++;
         }
         return $n;
+    }
+
+    /**
+     * v27: closes ONE line of an order as "did not arrive": the needs allocated to it that got nothing become cancelled, the ones that got something stay received.
+     * Anyone who may receive at one of the locations concerned can do it (shifts change: one orders, another receives); the history names who closed it and why.
+     * When no line owes anything any more the order itself is closed.
+     * @param list<string> $allowedLocations
+     */
+    public function closeLine(string $orgId, string $actor, string $poiId, string $note, array $allowedLocations): void
+    {
+        $note = trim($note);
+        if ($note === '') { throw new UserInputException(['receiving.error_note']); }
+        $this->pdo->beginTransaction();
+        try {
+            $st = $this->pdo->prepare('SELECT poi.purchase_order_id AS po, po.status, po.location_id, po.delivery_location_id FROM purchase_order_items poi JOIN purchase_orders po ON po.id = poi.purchase_order_id WHERE poi.id = ? AND poi.organization_id = ? FOR UPDATE');
+            $st->execute([$poiId, $orgId]);
+            $po = $st->fetch(PDO::FETCH_ASSOC);
+            if ($po === false) { throw new UserInputException(['receiving.error_not_found']); }
+            if ($po['status'] !== 'ordered') { throw new UserInputException(['receiving.error_state']); }
+            $al = $this->pdo->prepare('SELECT a.requisition_item_id AS id, ri.status, ri.product_id, r.location_id,
+                        COALESCE((SELECT SUM(da.allocated_received_quantity) FROM delivery_allocations da WHERE da.requisition_item_id = a.requisition_item_id), 0) AS got
+                   FROM purchase_order_allocations a JOIN requisition_items ri ON ri.id = a.requisition_item_id JOIN requisitions r ON r.id = ri.requisition_id
+                  WHERE a.purchase_order_item_id = ? AND a.organization_id = ? FOR UPDATE');
+            $al->execute([$poiId, $orgId]);
+            $rows = $al->fetchAll(PDO::FETCH_ASSOC);
+            $mine = in_array($po['location_id'], $allowedLocations, true) || in_array($po['delivery_location_id'], $allowedLocations, true);
+            foreach ($rows as $a) { if (in_array($a['location_id'], $allowedLocations, true)) { $mine = true; } }
+            if (!$mine) { throw new UserInputException(['receiving.error_location']); }
+            $set = $this->pdo->prepare('UPDATE requisition_items SET status = ?, updated_at = NOW() WHERE id = ?');
+            $closed = 0;
+            foreach ($rows as $a) {
+                if (!in_array($a['status'], ['ordered_pending_delivery', 'partially_delivered'], true)) { continue; }
+                $to = (float)$a['got'] > self::EPS ? 'delivered' : 'cancelled';
+                $set->execute([$to, $a['id']]);
+                $this->needs->history($orgId, $a['id'], $a['status'], $to, 'short_delivery', $note, $actor);
+                $this->needs->releaseLock($orgId, $a['location_id'], $a['product_id']);
+                $closed++;
+            }
+            if ($closed === 0) { throw new UserInputException(['receiving.error_state']); }
+            $open = false;
+            foreach ($this->lines($orgId, $po['po']) as $l) { if ((float)$l['remaining'] > self::EPS) { $open = true; } }
+            if (!$open) { $this->pdo->prepare("UPDATE purchase_orders SET status = 'received', updated_at = NOW() WHERE id = ?")->execute([$po['po']]); }
+            $this->pdo->commit();
+        } catch (\Throwable $e) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $e; }
     }
 }

@@ -76,6 +76,18 @@ final class ReceivingController
         View::redirect('/receiving');
     }
 
+    /** POST /receiving/line/{id}/close: one line did not arrive. Anyone who may receive at the location can close it (shifts change); the history names who and why. */
+    public static function closeLine(array $p): void
+    {
+        $u = self::guard(true);
+        $pdo = Db::pdo(); $org = $u['organization_id'];
+        try {
+            (new Receiving($pdo))->closeLine($org, $u['membership_id'], (string)($p['id'] ?? ''), (string)($_POST['note'] ?? ''), LocationAccess::ids($pdo, $org, $u['membership_id']));
+            Session::flash('done', t('receiving.closed_line'));
+        } catch (UserInputException $e) { Session::flash('error', t_err($e->keys[0])); }
+        View::redirect('/receiving' . (($_POST['location'] ?? '') !== '' ? '?location=' . rawurlencode((string)$_POST['location']) : ''));
+    }
+
     /** POST /receiving/close-old: close every open order older than N days (procurement, with one reason for all). */
     public static function closeOld(): void
     {
